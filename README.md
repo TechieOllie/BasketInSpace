@@ -116,10 +116,14 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | Route                     | Ce qu'elle fait                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `GET /api/health`         | Répond `{ "status": "ok" }` : sert à vérifier que l'API tourne                                          |
-| `POST /api/auth/register` | Crée un compte. Le mot de passe est haché (scrypt). Répond 409 si le pseudo ou l'e-mail est déjà pris   |
-| `POST /api/auth/login`    | Vérifie l'e-mail (ou le pseudo) et le mot de passe, puis renvoie l'utilisateur                          |
+| `POST /api/auth/register` | Crée un compte et ouvre une session. Le mot de passe est haché (scrypt)                                |
+| `POST /api/auth/login`    | Vérifie l'e-mail (ou le pseudo) et le mot de passe, puis ouvre une session                              |
+| `GET /api/auth/me`        | Renvoie l'utilisateur associé au cookie de session valide                                               |
+| `POST /api/auth/logout`   | Efface le cookie de session                                                                             |
 
-Après une connexion réussie, le site garde l'utilisateur dans le `localStorage` (clé `basketinspace.user`) ; la déconnexion l'efface. Il n'y a pas encore de session ni de jeton côté serveur : l'API ne sait pas qui fait une requête.
+La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSite=Lax` et, en production, `Secure`. JavaScript ne peut pas lire le jeton et il n'est pas stocké dans `localStorage` ni dans la base. La base conserve normalement le compte et son hash de mot de passe ; elle ne sert pas d'écran d'administration.
+
+Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
 
 Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette.
 
@@ -132,7 +136,17 @@ Le site est hébergé sur [Vercel](https://vercel.com), relié au dépôt GitHub
 
 La configuration est dans [`vercel.json`](vercel.json). Vercel lance `npm ci` puis `npm run build` et sert le dossier `dist/`. Toutes les URL renvoient vers `index.html` : une nouvelle page (comme `/calendrier`) fonctionne donc sans réglage supplémentaire.
 
-> **L'API n'est pas déployée.** Vercel ne sert que le site statique (`dist/`) : sur le site en ligne et les prévisualisations, la connexion et l'inscription échouent. Pour les tester, lancez le projet en local. De plus, sur Vercel les fichiers ne sont pas conservés, et `dev.db` (SQLite) ne peut donc pas servir en production. Pour mettre l'API en ligne, il faudra une base hébergée (par exemple [Turso](https://turso.tech), compatible SQLite et Prisma, ou Postgres sur [Neon](https://neon.tech)) et faire tourner les routes de `server/` dans des fonctions Vercel (dossier `api/`), dans le même projet.
+L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. La base partagée utilise [Turso](https://turso.tech), compatible SQLite/libSQL. Elle conserve les mêmes modèles que le schéma local ; le fichier `dev.db` n'est jamais utilisé en production.
+
+Pour activer l'inscription sur le site déployé :
+
+1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois la migration initiale. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`. Cette migration crée les mêmes tables et relations que le schéma local ; elle ne copie pas les comptes de `dev.db`.
+3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
+4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
+5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
+
+En local, l'API continue d'utiliser `DATABASE_URL="file:./prisma/dev.db"` et `npm run db:migrate`. Turso n'est utilisé que si `TURSO_DATABASE_URL` est défini.
 
 ## Structure du code
 
@@ -143,8 +157,10 @@ prisma/
   schema.prisma         Modèles de la base de données
   migrations/           Migrations SQL versionnées
 server/                 L'API (Node, jamais envoyée au navigateur)
-  index.ts              Serveur Express et routes /api
+  index.ts              Serveur Express local
+  auth.ts               Logique partagée d'inscription et de connexion
   prisma.ts             Client Prisma partagé
+api/                    Fonctions Vercel pour /api/auth/* et /api/health
 tsconfig.server.json    Compilation de l'API dans dist-server/
 src/
   generated/prisma/     Client Prisma généré (non commité)

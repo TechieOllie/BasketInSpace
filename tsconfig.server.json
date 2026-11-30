@@ -6,5 +6,5 @@
     "allowImportingTsExtensions": false,
     "noEmit": false
   },
-  "include": ["server"]
+  "include": ["server", "api"]
 }

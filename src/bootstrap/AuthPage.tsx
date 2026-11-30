@@ -63,11 +63,9 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
       }
 
       if (isLogin) {
-        localStorage.setItem("basketinspace.user", JSON.stringify(result.user));
         window.location.href = "/";
       } else {
-        setNotice("Compte créé avec succès. Bienvenue dans l'équipe !");
-        form.reset();
+        window.location.href = "/";
       }
     } catch (error: unknown) {
       console.error("Erreur de connexion à l'API :", error);
