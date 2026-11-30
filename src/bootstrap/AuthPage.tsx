@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, Navigate, NavLink } from "react-router-dom";
 import StarSky from "../shared/StarSky";
 import type { User } from "../shared/types";
 import Footer from "./Footer";
@@ -8,13 +8,21 @@ import "./AuthPage.css";
 
 type AuthMode = "login" | "register";
 
-export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
+export default function AuthPage({
+  initialMode,
+  user,
+}: {
+  initialMode: AuthMode;
+  user: User | null;
+}) {
   const [notice, setNotice] = useState("");
-  const user: User | null = null;
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isLogin = initialMode === "login";
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const formData = new FormData(form);
     if (
       initialMode === "register" &&
       formData.get("password") !== formData.get("passwordConfirmation")
@@ -22,17 +30,62 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
       setNotice("Les deux mots de passe doivent être identiques.");
       return;
     }
-    setNotice(
-      initialMode === "login"
-        ? "La connexion sera disponible lorsque l'authentification sera branchée."
-        : "Le formulaire est valide, mais aucun compte n'a été enregistré."
-    );
+
+    const payload = isLogin
+      ? {
+          email: formData.get("email"),
+          motDePasse: formData.get("password"),
+        }
+      : {
+          nom: formData.get("nom"),
+          prenom: formData.get("prenom"),
+          pseudo: formData.get("pseudo"),
+          email: formData.get("email"),
+          telephone: formData.get("telephone"),
+          anneeNaissance: Number(formData.get("anneeNaissance")),
+          planete: formData.get("planete"),
+          district: formData.get("district"),
+          motDePasse: formData.get("password"),
+        };
+
+    setIsSubmitting(true);
+    setNotice("");
+
+    try {
+      const response = await fetch(isLogin ? "/api/auth/login" : "/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      // Une erreur du proxy Vite ou d'Express peut renvoyer autre chose que du JSON.
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+
+      if (!response.ok) {
+        setNotice(
+          result?.error ??
+            (isLogin ? "Impossible de se connecter." : "Impossible de créer le compte."),
+        );
+        return;
+      }
+
+      // Rechargement complet : App relit la session via /api/auth/me.
+      window.location.href = "/";
+    } catch (error: unknown) {
+      console.error("Erreur de connexion à l'API :", error);
+      setNotice("Le serveur est indisponible. Vérifiez que l'API est démarrée.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  if (user) {
+    return <Navigate to="/" replace />;
   }
 
   return (
     <div className="sb-page">
       <StarSky />
-      <Navbar user={user} />
+      <Navbar />
       <main className="container sb-auth-main py-5">
         <section className="sb-auth-panel sb-glass border mx-auto" aria-labelledby="auth-title">
           <Link className="sb-auth-back" to="/">← Retour à l'accueil</Link>
@@ -66,7 +119,11 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
               </>
             ) : null}
 
-            <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
+            {isLogin ? (
+              <Field label="E-mail ou pseudo" name="email" autoComplete="username" required />
+            ) : (
+              <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
+            )}
 
             {initialMode === "register" ? (
               <>
@@ -106,13 +163,15 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
             )}
 
             {notice ? <p className="sb-auth-notice" role="status">{notice}</p> : null}
-            <button className="btn btn-primary sb-raised sb-auth-submit" type="submit">
-              {initialMode === "login" ? "Se connecter" : "Créer mon compte"}
+            <button className="btn btn-primary sb-raised sb-auth-submit" type="submit" disabled={isSubmitting}>
+              {isSubmitting
+                ? isLogin ? "Connexion en cours..." : "Création du compte..."
+                : isLogin ? "Se connecter" : "Créer mon compte"}
             </button>
           </form>
 
           <p className="sb-auth-footnote mb-0">
-            Maquette front-end : vos informations ne sont ni envoyées ni enregistrées.
+            Vos informations sont enregistrées de façon sécurisée dans votre profil.
           </p>
         </section>
       </main>
