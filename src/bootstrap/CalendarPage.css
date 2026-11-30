@@ -26,6 +26,14 @@
   text-align: center;
 }
 
+/* Mobile : les flèches occupent toute la largeur et encadrent la période,
+   le titre rétrécit si besoin au lieu de pousser la flèche suivante à la ligne */
+.sb-cal-nav { max-width: 100%; }
+@media (max-width: 575.98px) {
+  .sb-cal-nav { flex: 1 1 100%; justify-content: space-between; }
+  .sb-cal-period { flex: 1 1 auto; min-width: 0; font-size: 15px; }
+}
+
 /* Choix Mois / Semaine : mêmes pastilles que la navbar */
 .sb-segmented {
   display: inline-flex;
