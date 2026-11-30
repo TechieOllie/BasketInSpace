@@ -19,6 +19,7 @@
             nodejs_24
             sqlite
             openssl
+            turso-cli # base de production (voir README, « Déploiement »)
           ];
 
           # Prisma ships no precompiled engines for NixOS; use the nixpkgs build.
