@@ -79,7 +79,7 @@ export default function CalendarPage({
   return (
     <div className="sb-page">
       <StarSky />
-      <Navbar user={user} onLogout={onLogout} currentPath="/calendrier" />
+      <Navbar user={user} onLogout={onLogout} />
 
       <main className="container py-5">
         <header className="mb-4 mb-lg-5">
@@ -94,15 +94,18 @@ export default function CalendarPage({
           {/* Navigation dans le temps + choix de la vue */}
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
             <div className="d-flex flex-wrap align-items-center gap-2">
-              <button type="button" className="sb-icon-btn" onClick={() => move(-1)} aria-label="Période précédente">
-                <Chevron dir="left" />
-              </button>
-              <h2 className="sb-display sb-cal-period m-0" aria-live="polite">
-                {view === "month" ? formatMonth(anchor) : formatWeek(anchor)}
-              </h2>
-              <button type="button" className="sb-icon-btn" onClick={() => move(1)} aria-label="Période suivante">
-                <Chevron dir="right" />
-              </button>
+              {/* Flèches et période dans un bloc qui ne se coupe pas : seul « Aujourd'hui » passe à la ligne */}
+              <div className="sb-cal-nav d-flex flex-nowrap align-items-center gap-2">
+                <button type="button" className="sb-icon-btn" onClick={() => move(-1)} aria-label="Période précédente">
+                  <Chevron dir="left" />
+                </button>
+                <h2 className="sb-display sb-cal-period m-0" aria-live="polite">
+                  {view === "month" ? formatMonth(anchor) : formatWeek(anchor)}
+                </h2>
+                <button type="button" className="sb-icon-btn" onClick={() => move(1)} aria-label="Période suivante">
+                  <Chevron dir="right" />
+                </button>
+              </div>
               <button
                 type="button"
                 className="btn btn-outline-secondary rounded-pill px-3 ms-1"

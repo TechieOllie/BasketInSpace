@@ -1,5 +1,20 @@
 // US-06 : contacts, mentions légales, réseaux sociaux, copyright.
 import { FOOTER_COLUMNS } from "../shared/content";
+import { Link } from "react-router-dom";
+
+// L'e-mail n'a pas d'espace : on autorise la coupure juste après l'@
+// pour qu'il ne déborde pas sur la colonne voisine.
+function breakAfterAt(label: string) {
+  const at = label.indexOf("@");
+  if (at === -1) return label;
+  return (
+    <span>
+      {label.slice(0, at + 1)}
+      <wbr />
+      {label.slice(at + 1)}
+    </span>
+  );
+}
 
 export default function Footer() {
   return (
@@ -16,7 +31,7 @@ export default function Footer() {
               <ul className="list-unstyled m-0 text-body-secondary sb-foot-links">
                 {col.items.map((item) => (
                   <li key={item.label}>
-                    {item.href ? <a href={item.href}>{item.label}</a> : item.label}
+                    {item.href ? item.href.startsWith("#") ? <a href={item.href}>{item.label}</a> : <Link to={item.href}>{item.label}</Link> : breakAfterAt(item.label)}
                   </li>
                 ))}
               </ul>
@@ -25,7 +40,7 @@ export default function Footer() {
         </div>
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top mt-4 pt-2 small text-body-secondary sb-foot-links">
           <span>© {new Date().getFullYear()} BasketInSpace. Tous droits réservés.</span>
-          <a className="me-n-pill" href="/mentions-legales">Mentions légales</a>
+          <Link className="me-n-pill" to="/mentions-legales">Mentions légales</Link>
         </div>
       </div>
     </footer>

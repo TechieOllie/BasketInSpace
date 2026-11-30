@@ -1,9 +1,24 @@
 # BasketInSpace
 
-Projet React + TypeScript + Vite, avec Bootstrap 5.3. Pour l'instant, seule la page d'accueil (design « Orbital ») est réalisée.
+Site de la fédération du BasketInSpace, un basket fictif joué en apesanteur, sur le modèle de la FFBB : clubs et équipes, calendrier des entraînements et des matchs, réservations, scores et boutique. Projet PGL 2026-2027, équipe 4 (Tanguy DECORDE, Edgar FLAUD, Cyrian GOMME, Oliver WEST).
+
+Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite API Express + Prisma (dossier `server/`) gère les comptes. Pages réalisées :
+
+| Page                    | URL                          | État                                                           |
+| ----------------------- | ---------------------------- | -------------------------------------------------------------- |
+| Accueil                 | `/`                          | Terminée                                                       |
+| Calendrier              | `/calendrier`                | Données fictives d'octobre et novembre 2026                    |
+| Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
+| Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
+
+Les autres liens du menu (`/clubs`, `/scores`) mènent pour l'instant à la page d'accueil.
+
+Les documents de chaque sprint (Product Backlog, Sprint Backlog, cahier de tests, compte rendu de rétrospective) sont dans [`docs/`](docs/).
 
 - [Installation du projet](#installation-du-projet)
 - [Base de données](#base-de-données)
+- [API](#api)
+- [Déploiement (Vercel)](#déploiement-vercel)
 - [Structure du code](#structure-du-code)
 - [Installer et configurer git et gh](#installer-et-configurer-git-et-gh)
   - [Windows](#windows)
@@ -37,23 +52,31 @@ npm ci
 cp .env.example .env
 npm run db:migrate
 
-# 5. Lancer le serveur de dev, puis ouvrir l'URL affichée (en général http://localhost:5173)
+# 5. Lancer l'API (dans un premier terminal) : http://localhost:3001
+npm run dev:api
+
+# 6. Lancer le site (dans un second terminal), puis ouvrir l'URL affichée (en général http://localhost:5173)
 npm run dev
 ```
+
+Le site et l'API tournent dans deux terminaux séparés. Vite redirige les requêtes `/api/...` vers l'API (voir `vite.config.ts`) : sans `npm run dev:api`, les pages s'affichent mais la connexion et l'inscription échouent.
 
 Autres scripts :
 
 | Commande             | Ce qu'elle fait                                                                 |
 | -------------------- | ------------------------------------------------------------------------------- |
-| `npm run dev`        | Serveur de dev avec rechargement automatique                                    |
+| `npm run dev`        | Serveur de dev du site avec rechargement automatique                            |
+| `npm run dev:api`    | Lance l'API sur le port 3001, relancée à chaque modification de `server/`       |
 | `npm run build`      | Vérifie les types et construit le site de production dans `dist/`               |
+| `npm run build:api`  | Compile l'API dans `dist-server/`                                               |
+| `npm run start:api`  | Lance l'API compilée (après `build:api`)                                        |
 | `npm run preview`    | Sert le dossier `dist/` construit, en local                                     |
 | `npm run lint`       | Lance ESLint                                                                    |
 | `npm run db:migrate` | Applique les migrations à la base locale (et en crée une si le schéma a changé) |
 | `npm run db:reset`   | Vide la base locale et rejoue toutes les migrations                             |
 | `npm run db:studio`  | Ouvre Prisma Studio pour voir et modifier les données                           |
 
-La page d'accueil s'affiche dans le navigateur. Les polices (Unbounded, Manrope) sont chargées depuis Google Fonts : il faut une connexion internet.
+Les polices (Unbounded, Manrope) sont chargées depuis Google Fonts : il faut une connexion internet.
 
 > Utilisez `npm ci` après un clone ou un pull. N'utilisez `npm install <paquet>` que pour ajouter une dépendance, et commitez alors `package.json` **et** `package-lock.json` ensemble.
 
@@ -78,16 +101,52 @@ Modifier le schéma :
 
 Après un pull qui apporte de nouvelles migrations, relancez `npm run db:migrate`.
 
-Le client Prisma ne tourne que côté serveur (Node), jamais dans le navigateur :
+Le client Prisma ne tourne que côté serveur (Node), jamais dans le navigateur. Il est créé une seule fois dans `server/prisma.ts` ; importez-le depuis là :
 
 ```ts
-import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient } from "./generated/prisma/client";
+import { prisma } from "./prisma.js";
 
-const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL! });
-export const prisma = new PrismaClient({ adapter });
+const users = await prisma.user.findMany();
 ```
+
+## API
+
+L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. Elle lit `DATABASE_URL` dans `.env` et écoute sur le port 3001 (modifiable avec la variable `PORT`).
+
+| Route                     | Ce qu'elle fait                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`         | Répond `{ "status": "ok" }` : sert à vérifier que l'API tourne                                          |
+| `POST /api/auth/register` | Crée un compte et ouvre une session. Le mot de passe est haché (scrypt)                                |
+| `POST /api/auth/login`    | Vérifie l'e-mail (ou le pseudo) et le mot de passe, puis ouvre une session                              |
+| `GET /api/auth/me`        | Renvoie l'utilisateur associé au cookie de session valide                                               |
+| `POST /api/auth/logout`   | Efface le cookie de session                                                                             |
+
+La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSite=Lax` et, en production, `Secure`. JavaScript ne peut pas lire le jeton et il n'est pas stocké dans `localStorage` ni dans la base. La base conserve normalement le compte et son hash de mot de passe ; elle ne sert pas d'écran d'administration.
+
+Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
+
+Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette.
+
+## Déploiement (Vercel)
+
+Le site est hébergé sur [Vercel](https://vercel.com), relié au dépôt GitHub :
+
+- chaque push sur `main` met à jour le site de production ;
+- chaque pull request reçoit sa propre **URL de prévisualisation**, postée en commentaire sur la PR. Pratique pour relire un changement sans le lancer en local.
+
+La configuration est dans [`vercel.json`](vercel.json). Vercel lance `npm ci` puis `npm run build` et sert le dossier `dist/`. Toutes les URL renvoient vers `index.html` : une nouvelle page (comme `/calendrier`) fonctionne donc sans réglage supplémentaire.
+
+L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. La base partagée utilise [Turso](https://turso.tech), compatible SQLite/libSQL. Elle conserve les mêmes modèles que le schéma local ; le fichier `dev.db` n'est jamais utilisé en production.
+
+Pour activer l'inscription sur le site déployé :
+
+1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois la migration initiale. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`. Cette migration crée les mêmes tables et relations que le schéma local ; elle ne copie pas les comptes de `dev.db`.
+3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
+4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
+5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
+
+En local, l'API continue d'utiliser `DATABASE_URL="file:./prisma/dev.db"` et `npm run db:migrate`. Turso n'est utilisé que si `TURSO_DATABASE_URL` est défini.
 
 ## Structure du code
 
@@ -97,12 +156,22 @@ prisma.config.ts        Configuration de Prisma (schéma, migrations, URL de la 
 prisma/
   schema.prisma         Modèles de la base de données
   migrations/           Migrations SQL versionnées
+server/                 L'API (Node, jamais envoyée au navigateur)
+  index.ts              Serveur Express local
+  auth.ts               Logique partagée d'inscription et de connexion
+  prisma.ts             Client Prisma partagé
+api/                    Fonctions Vercel pour /api/auth/* et /api/health
+tsconfig.server.json    Compilation de l'API dans dist-server/
 src/
   generated/prisma/     Client Prisma généré (non commité)
-  main.tsx              Importe les CSS (dans cet ordre) et affiche HomePage
-  bootstrap/            La page d'accueil, avec les classes Bootstrap 5.3
-    HomePage.tsx        Assemble Navbar, Hero, Rules, Tiles, Footer
+  main.tsx              Importe les CSS (dans cet ordre), lit l'utilisateur connecté et déclare les routes
+  ScrollManager.tsx     Remonte en haut de page (ou jusqu'à l'ancre #...) quand on change de page
+  bootstrap/            Les pages, avec les classes Bootstrap 5.3
+    HomePage.tsx        Accueil : assemble Navbar, Hero, Rules, Tiles, Footer
     Navbar.tsx  Hero.tsx  Rules.tsx  Tiles.tsx  Footer.tsx
+    CalendarPage.tsx    Calendrier : MonthGrid, WeekGrid, EventList, EventChip, EventModal
+    ShopPage.tsx        Boutique (la liste SHOP_ITEMS est vide pour l'instant)
+    AuthPage.tsx        Connexion et inscription, appelle /api/auth/...
     bridge.css          Relie les variables de Bootstrap aux tokens et ajoute ce que Bootstrap n'a pas
   shared/
     tokens.css          Couleurs et polices
@@ -112,6 +181,8 @@ src/
     HeroArt.tsx         Illustration du hero (ballon-planète)
     Icons.tsx           Icônes SVG
     content.ts          Liens, règles, tuiles, pied de page (et leurs types)
+    events.ts           Événements fictifs du calendrier
+    calendarUtils.ts    Calculs de dates du calendrier
     types.ts            Types partagés (`User`)
 ```
 
@@ -119,7 +190,9 @@ L'ordre des imports dans `main.tsx` compte : Bootstrap, puis `tokens.css`, `base
 
 Le thème est porté par l'attribut `data-bs-theme` sur `<html>`, que Bootstrap lit nativement.
 
-Pour voir la navbar d'un utilisateur connecté (US-03), remplacez `user={null}` par `user={{ pseudo: "..." }}` dans `main.tsx`. Sans utilisateur, les boutons « Réserver » mènent à `/connexion` (US-04). Les liens sont de simples `<a href>` : il faudra les remplacer par ceux du routeur.
+Les pages sont déclarées dans `main.tsx` avec React Router. Pour ajouter une page, ajoutez une `<Route>` et utilisez `<Link to="...">` (pas `<a href>`) pour y mener : la navigation se fait alors sans recharger la page. Toute URL inconnue affiche l'accueil.
+
+Pour voir la navbar d'un utilisateur connecté (US-03), créez un compte sur `/inscription` puis connectez-vous. Sans utilisateur, les boutons « Réserver » mènent à `/connexion` (US-04).
 
 À compléter : les textes entre crochets (description, règles, contacts, réseaux sociaux) dans `src/shared/content.ts` et dans `Hero.tsx` et `Rules.tsx`.
 
