@@ -1,6 +1,6 @@
 import { parseCookie, stringifySetCookie } from "cookie";
 import { SignJWT, jwtVerify } from "jose";
-import type { Request, Response } from "express";
+import type { IncomingMessage, ServerResponse } from "node:http";
 
 const sessionDurationSeconds = 60 * 60 * 24 * 7;
 const sessionCookieName = process.env.VERCEL ? "__Host-bis_session" : "bis_session";
@@ -25,7 +25,7 @@ export function isSessionSecretConfigured(): boolean {
   return Boolean(secret && secret.length >= 32);
 }
 
-export async function setSessionCookie(response: Response, user: SessionClaims): Promise<void> {
+export async function setSessionCookie(response: ServerResponse, user: SessionClaims): Promise<void> {
   const token = await new SignJWT({ pseudo: user.pseudo })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(String(user.userId))
@@ -33,7 +33,8 @@ export async function setSessionCookie(response: Response, user: SessionClaims):
     .setExpirationTime(`${sessionDurationSeconds}s`)
     .sign(getSecret());
 
-  response.append(
+  // setHeader (et non append, propre à Express) : disponible aussi sur Vercel.
+  response.setHeader(
     "Set-Cookie",
     stringifySetCookie({
       name: sessionCookieName,
@@ -47,8 +48,8 @@ export async function setSessionCookie(response: Response, user: SessionClaims):
   );
 }
 
-export function clearSessionCookie(response: Response): void {
-  response.append(
+export function clearSessionCookie(response: ServerResponse): void {
+  response.setHeader(
     "Set-Cookie",
     stringifySetCookie({
       name: sessionCookieName,
@@ -62,7 +63,7 @@ export function clearSessionCookie(response: Response): void {
   );
 }
 
-export async function readSession(request: Request): Promise<SessionClaims | null> {
+export async function readSession(request: IncomingMessage): Promise<SessionClaims | null> {
   const token = parseCookie(request.headers.cookie ?? "")[sessionCookieName];
   if (!token) {
     return null;

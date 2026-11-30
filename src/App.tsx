@@ -33,12 +33,14 @@ export default function App() {
   }, []);
 
   const onLogout = async () => {
-    const response = await fetch("/api/auth/logout", { method: "POST" });
-    if (!response.ok) {
-      throw new Error(`Logout request failed: ${response.status}`);
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error(`Logout request failed: ${response.status}`);
+      setUser(null);
+      window.location.href = "/connexion";
+    } catch (error: unknown) {
+      console.error("Impossible de se déconnecter :", error);
     }
-    setUser(null);
-    window.location.href = "/connexion";
   };
 
   return (
@@ -48,8 +50,8 @@ export default function App() {
         <Route path="/" element={<HomePage user={user} onLogout={onLogout} />} />
         <Route path="/calendrier" element={<CalendarPage user={user} onLogout={onLogout} />} />
         <Route path="/boutique" element={<ShopPage user={user} onLogout={onLogout} />} />
-        <Route path="/connexion" element={<AuthPage initialMode="login" />} />
-        <Route path="/inscription" element={<AuthPage initialMode="register" />} />
+        <Route path="/connexion" element={<AuthPage initialMode="login" user={user} />} />
+        <Route path="/inscription" element={<AuthPage initialMode="register" user={user} />} />
         <Route path="*" element={<HomePage user={user} onLogout={onLogout} />} />
       </Routes>
     </BrowserRouter>

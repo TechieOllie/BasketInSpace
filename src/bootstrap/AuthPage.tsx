@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, Navigate, NavLink } from "react-router-dom";
 import StarSky from "../shared/StarSky";
 import type { User } from "../shared/types";
 import Footer from "./Footer";
@@ -8,10 +8,16 @@ import "./AuthPage.css";
 
 type AuthMode = "login" | "register";
 
-export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
+export default function AuthPage({
+  initialMode,
+  user,
+}: {
+  initialMode: AuthMode;
+  user: User | null;
+}) {
   const [notice, setNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const user: User | null = null;
+  const isLogin = initialMode === "login";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,7 +31,6 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
       return;
     }
 
-    const isLogin = initialMode === "login";
     const payload = isLogin
       ? {
           email: formData.get("email"),
@@ -52,21 +57,19 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json() as {
-        error?: string;
-        user?: User;
-      };
+      // Une erreur du proxy Vite ou d'Express peut renvoyer autre chose que du JSON.
+      const result = await response.json().catch(() => null) as { error?: string } | null;
 
       if (!response.ok) {
-        setNotice(result.error ?? "Impossible de créer le compte.");
+        setNotice(
+          result?.error ??
+            (isLogin ? "Impossible de se connecter." : "Impossible de créer le compte."),
+        );
         return;
       }
 
-      if (isLogin) {
-        window.location.href = "/";
-      } else {
-        window.location.href = "/";
-      }
+      // Rechargement complet : App relit la session via /api/auth/me.
+      window.location.href = "/";
     } catch (error: unknown) {
       console.error("Erreur de connexion à l'API :", error);
       setNotice("Le serveur est indisponible. Vérifiez que l'API est démarrée.");
@@ -75,10 +78,14 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
     }
   }
 
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
+
   return (
     <div className="sb-page">
       <StarSky />
-      <Navbar user={user} />
+      <Navbar />
       <main className="container sb-auth-main py-5">
         <section className="sb-auth-panel sb-glass border mx-auto" aria-labelledby="auth-title">
           <Link className="sb-auth-back" to="/">← Retour à l'accueil</Link>
@@ -112,7 +119,11 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
               </>
             ) : null}
 
-            <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
+            {isLogin ? (
+              <Field label="E-mail ou pseudo" name="email" autoComplete="username" required />
+            ) : (
+              <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
+            )}
 
             {initialMode === "register" ? (
               <>
@@ -153,7 +164,9 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
 
             {notice ? <p className="sb-auth-notice" role="status">{notice}</p> : null}
             <button className="btn btn-primary sb-raised sb-auth-submit" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Connexion en cours..." : initialMode === "login" ? "Se connecter" : "Créer mon compte"}
+              {isSubmitting
+                ? isLogin ? "Connexion en cours..." : "Création du compte..."
+                : isLogin ? "Se connecter" : "Créer mon compte"}
             </button>
           </form>
 
