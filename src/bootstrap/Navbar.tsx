@@ -7,6 +7,7 @@ import { useTheme } from "../shared/useTheme";
 import { NAV_LINKS } from "../shared/content";
 import type { User } from "../shared/types";
 import { BallLogo, SunIcon, MoonIcon, MenuIcon } from "../shared/Icons";
+import AccountMenu from "./AccountMenu";
 
 export default function Navbar({
   user = null,
@@ -71,12 +72,7 @@ export default function Navbar({
 
             <div className="d-flex flex-column flex-xl-row align-items-xl-center gap-3 ms-xl-3 pb-3 pb-xl-0">
               {user ? (
-                <>
-                  <span className="fw-bold">{user.pseudo}</span>
-                  <button type="button" className="btn btn-link p-0 text-reset text-decoration-none" onClick={onLogout}>
-                    Se déconnecter
-                  </button>
-                </>
+                <AccountMenu user={user} onLogout={onLogout} />
               ) : (
                 <Link className="text-nowrap" to="/connexion">Connexion / Inscription</Link>
               )}

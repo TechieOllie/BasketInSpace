@@ -34,23 +34,6 @@
   .sb-cal-period { flex: 1 1 auto; min-width: 0; font-size: 15px; }
 }
 
-/* Choix Mois / Semaine : mêmes pastilles que la navbar */
-.sb-segmented {
-  display: inline-flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-}
-.sb-segmented .sb-pill {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--sb-text);
-}
-.sb-segmented .sb-pill:hover { color: var(--sb-accent-text); }
-.sb-segmented .sb-pill.active { background: var(--sb-line); font-weight: 700; color: var(--sb-text); }
-
 /* Filtres par type */
 .sb-filter {
   display: inline-flex;

@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink } from "react-router-dom";
 import StarSky from "../shared/StarSky";
 import type { User } from "../shared/types";
 import Footer from "./Footer";
+import Field from "./FormField";
 import Navbar from "./Navbar";
 import "./AuthPage.css";
 
@@ -176,44 +177,6 @@ export default function AuthPage({
         </section>
       </main>
       <Footer />
-    </div>
-  );
-}
-
-function Field({
-  label,
-  name,
-  type = "text",
-  autoComplete,
-  required = false,
-  minLength,
-  min,
-  max,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  autoComplete?: string;
-  required?: boolean;
-  minLength?: number;
-  min?: number;
-  max?: number;
-}) {
-  const id = `auth-${name}`;
-  return (
-    <div className="sb-auth-field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        className="form-control"
-        id={id}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        required={required}
-        minLength={minLength}
-        min={min}
-        max={max}
-      />
     </div>
   );
 }
