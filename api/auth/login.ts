@@ -1,6 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../../server/http.js";
 import { loginAccount } from "../../server/auth.js";
-import { setSessionCookie } from "../../server/session.js";
+import { sendResult } from "../../server/respond.js";
 
 export default async function handler(request: ApiRequest, response: ApiResponse) {
   if (request.method !== "POST") {
@@ -9,9 +9,5 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     return;
   }
 
-  const result = await loginAccount(request.body);
-  if (result.sessionUser) {
-    await setSessionCookie(response, result.sessionUser);
-  }
-  response.status(result.status).json(result.body);
+  await sendResult(response, await loginAccount(request.body));
 }

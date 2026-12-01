@@ -1,0 +1,306 @@
+/* BasketInSpace · pages Mon compte et Administration.
+   Champs et rangées de formulaire : AuthPage.css. Pastille de membre et contrôle segmenté : bridge.css. */
+
+.sb-account-lead { max-width: 640px; }
+
+/* Carte du joueur à gauche, panneau des réglages à droite */
+.sb-account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 992px) {
+  .sb-account-layout { grid-template-columns: 300px minmax(0, 1fr); }
+}
+
+/* Panneau en verre, même forme que celui du calendrier */
+.sb-account-panel {
+  border-radius: 32px;
+  padding: clamp(20px, 4vw, 40px);
+}
+
+/* ---------- Carte du joueur ---------- */
+.sb-player-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px 24px;
+  border-radius: 32px;
+  text-align: center;
+}
+@media (min-width: 992px) {
+  .sb-player-card { position: sticky; top: 104px; }
+}
+
+/* Le ballon-planète du joueur, avec son orbite et une petite lune */
+.sb-player-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 152px;
+  height: 152px;
+  margin-bottom: 20px;
+}
+.sb-player-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--sb-line);
+  border-radius: 50%;
+}
+.sb-player-orbit .sb-orb {
+  box-shadow: 0 18px 30px -14px var(--sb-shadow);
+}
+.sb-player-orbit__moon {
+  position: absolute;
+  inset: 0;
+  animation: sb-orbit 28s linear infinite;
+}
+.sb-player-orbit__moon::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sb-cool);
+}
+
+.sb-player-pseudo {
+  max-width: 100%;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sb-player-admin {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.sb-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sb-accent-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.sb-role-tag::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sb-accent);
+}
+
+/* Raccourcis vers les sections : pastilles comme dans la navbar */
+.sb-player-nav {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sb-line);
+  text-align: left;
+}
+.sb-player-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+}
+.sb-page .sb-player-nav a:hover { background: var(--sb-line); color: var(--sb-text); }
+/* Mobile : la carte passe au-dessus, les raccourcis ne servent plus */
+@media (max-width: 991.98px) {
+  .sb-player-nav { display: none; }
+}
+
+/* ---------- Sections du panneau, séparées par un filet ---------- */
+.sb-account-section {
+  scroll-margin-top: 104px;   /* la navbar collante ne cache pas le titre */
+}
+.sb-account-section + .sb-account-section {
+  margin-top: 36px;
+  padding-top: 36px;
+  border-top: 1px solid var(--sb-line);
+}
+.sb-account-section__head {
+  max-width: 560px;
+  margin-bottom: 24px;
+}
+.sb-account-section__title {
+  margin-bottom: 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.sb-account-section--danger .sb-account-section__title { color: var(--sb-danger); }
+
+/* Un seul champ sur une demi-largeur, aligné avec les rangées de deux */
+@media (min-width: 576px) {
+  .sb-account-half { width: calc(50% - 8px); }
+}
+
+/* Bouton(s) puis message de résultat sur la même ligne */
+.sb-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 8px;
+}
+.sb-account-submit { min-height: 46px; }
+
+.sb-account-result {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.sb-account-result:empty { display: none; }
+.sb-account-result--success { color: var(--sb-text); }
+.sb-account-result--success::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--sb-cool);
+  vertical-align: 1px;
+}
+.sb-account-result--error { color: var(--sb-danger); }
+
+/* Boutons de suppression */
+.sb-btn-danger,
+.sb-btn-danger-outline {
+  --bs-btn-font-weight: 700;
+  min-height: 46px;
+}
+.sb-btn-danger-outline {
+  --bs-btn-color: var(--sb-danger);
+  --bs-btn-border-color: color-mix(in srgb, var(--sb-danger) 55%, transparent);
+  --bs-btn-hover-color: var(--sb-danger);
+  --bs-btn-hover-border-color: var(--sb-danger);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--sb-danger) 10%, transparent);
+  --bs-btn-active-color: var(--sb-danger);
+  --bs-btn-active-border-color: var(--sb-danger);
+}
+.sb-btn-danger {
+  --bs-btn-color: var(--sb-bg);
+  --bs-btn-bg: var(--sb-danger);
+  --bs-btn-border-color: var(--sb-danger);
+  --bs-btn-hover-color: var(--sb-bg);
+  --bs-btn-hover-bg: var(--sb-danger);
+  --bs-btn-hover-border-color: var(--sb-danger);
+  --bs-btn-active-color: var(--sb-bg);
+  --bs-btn-active-bg: var(--sb-danger);
+  --bs-btn-active-border-color: var(--sb-danger);
+  --bs-btn-disabled-color: var(--sb-bg);
+  --bs-btn-disabled-bg: var(--sb-danger);
+  --bs-btn-disabled-border-color: var(--sb-danger);
+}
+.sb-btn-danger:hover { filter: brightness(1.08); }
+
+/* La confirmation se déplie depuis le bouton */
+.sb-account-confirm { animation: sb-pop-in 0.16s ease-out; }
+
+/* ---------- Administration ---------- */
+.sb-admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--sb-line);
+}
+
+.sb-admin-count { color: var(--sb-muted); }
+.sb-admin-count__number {
+  color: var(--sb-text);
+  font-family: var(--sb-font-display);
+  font-weight: 700;
+}
+
+/* Recherche : même pastille que celle de la boutique */
+.sb-admin-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 260px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--sb-line);
+  border-radius: 999px;
+  color: var(--sb-muted);
+  font-size: 22px;
+  line-height: 1;
+}
+.sb-admin-search:focus-within { border-color: var(--sb-cool); }
+.sb-admin-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--sb-text);
+  font: inherit;
+  font-size: 14px;
+}
+.sb-admin-search input::placeholder { color: var(--sb-muted); }
+
+.sb-admin-notice { padding-top: 16px; }
+
+.sb-admin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-admin-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--sb-line);
+}
+.sb-admin-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.sb-admin-row__who,
+.sb-admin-row__email { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb-admin-row__email { white-space: nowrap; }
+
+.sb-admin-you {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--sb-line);
+  border-radius: 999px;
+  color: var(--sb-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sb-admin-role .sb-pill { padding: 6px 14px; font-size: 14px; }
+.sb-admin-role .sb-pill:disabled { cursor: not-allowed; }
+.sb-admin-role .sb-pill:disabled:not(.active) { opacity: 0.45; }
+
+/* Mobile : l'e-mail passe sous le nom, le rôle sur sa propre ligne */
+@media (max-width: 767.98px) {
+  .sb-admin-search { flex-basis: 100%; }
+  .sb-admin-row { grid-template-columns: auto minmax(0, 1fr); }
+  .sb-admin-row__email { grid-column: 2; margin-top: -12px !important; }
+  .sb-admin-role { grid-column: 2; justify-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-player-orbit__moon, .sb-account-confirm { animation: none; }
+}
+
+/* « Administration » est long en Unbounded : il rétrécit avec l'écran pour ne pas déborder */
+@media (max-width: 575.98px) {
+  .sb-title.sb-title--long { font-size: clamp(28px, 9.2vw, 40px); }
+}

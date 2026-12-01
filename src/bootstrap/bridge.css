@@ -72,6 +72,24 @@
   .navbar { --bs-navbar-nav-link-padding-x: 6px; }
 }
 
+/* Contrôle segmenté (Mois / Semaine du calendrier, rôle dans l'administration) :
+   mêmes pastilles que la navbar */
+.sb-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+}
+.sb-segmented .sb-pill {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sb-text);
+}
+.sb-segmented .sb-pill:hover { color: var(--sb-accent-text); }
+.sb-segmented .sb-pill.active { background: var(--sb-line); font-weight: 700; color: var(--sb-text); }
+
 /* Grand titre */
 .sb-title {
   font-weight: 800;
@@ -89,3 +107,129 @@
 /* Pied de page flottant */
 .sb-footer-panel { border-radius: 32px; }
 .sb-foot-links .me-n-pill { margin: 0 -12px 0 0; }
+
+/* ---------- Pastille de membre (MemberOrb.tsx) ----------
+   Un ballon-planète : reflet en haut à gauche, ombre opposée, deux coutures courbes
+   qui passent de part et d'autre des initiales (une couture horizontale les barrerait).
+   Gris des orbites pour un membre, orange de l'accent pour un admin. */
+.sb-orb {
+  --sb-orb: var(--sb-cool);
+  --sb-orb-ink: var(--sb-bg);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--sb-orb-size, 36px);
+  height: var(--sb-orb-size, 36px);
+  overflow: hidden;
+  isolation: isolate;         /* les coutures (z-index -1) restent sous les initiales */
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.45), transparent 34%),
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.32)),
+    var(--sb-orb);
+  color: var(--sb-orb-ink);
+  font-family: var(--sb-font-display);
+  font-size: calc(var(--sb-orb-size, 36px) * 0.34);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.sb-orb::before {
+  content: "";
+  position: absolute;
+  inset: -4% 10%;
+  z-index: -1;
+  border-inline: 1.5px solid var(--sb-orb-ink);
+  border-radius: 50%;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.sb-orb--admin { --sb-orb: var(--sb-accent); --sb-orb-ink: var(--sb-accent-ink); }
+
+/* ---------- Menu du compte (AccountMenu.tsx) ---------- */
+.sb-account-menu { position: relative; align-self: flex-start; }
+@media (min-width: 1200px) { .sb-account-menu { align-self: auto; } }
+
+.sb-account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid var(--sb-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sb-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sb-account-chip:hover { border-color: var(--sb-cool); }
+.sb-account-chip.active { background: var(--sb-line); }
+.sb-account-chip__name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-account-chip__caret { display: inline-flex; color: var(--sb-muted); transition: transform 0.15s ease; }
+.sb-account-chip[aria-expanded="true"] .sb-account-chip__caret { transform: rotate(180deg); }
+
+.sb-account-pop {
+  display: grid;
+  gap: 2px;
+  width: min(280px, 100%);
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 24px;
+}
+/* Grand écran : le panneau flotte sous la capsule, aligné à droite de la pastille */
+@media (min-width: 1200px) {
+  .sb-account-pop {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 0;
+    z-index: 1030;
+    width: 280px;
+    margin-top: 0;
+    animation: sb-pop-in 0.14s ease-out;
+  }
+}
+.sb-account-pop__who {
+  display: grid;
+  margin: 0 0 6px;
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid var(--sb-line);
+  line-height: 1.35;
+}
+.sb-account-pop__email {
+  overflow: hidden;
+  color: var(--sb-muted);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-page .sb-account-pop__item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sb-text);
+  font: inherit;
+  text-align: left;
+}
+.sb-page .sb-account-pop__item:hover { background: var(--sb-line); color: var(--sb-text); }
+.sb-page .sb-account-pop__item.active { font-weight: 700; }
+.sb-page .sb-account-pop__logout { color: var(--sb-muted); }
+
+@keyframes sb-pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-account-pop { animation: none; }
+  .sb-account-chip__caret { transition: none; }
+}

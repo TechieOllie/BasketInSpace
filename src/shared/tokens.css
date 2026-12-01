@@ -24,6 +24,7 @@
   --sb-star: rgba(227, 236, 231, 0.75);
   --sb-shadow: rgba(0, 0, 0, 0.6);
   --sb-depth: #47524c;         /* épaisseur du titre en relief */
+  --sb-danger: #ff6b5e;        /* actions irréversibles (suppression du compte) */
 }
 
 [data-bs-theme="light"] {
@@ -39,4 +40,5 @@
   --sb-star: rgba(13, 20, 17, 0.4);
   --sb-shadow: rgba(13, 20, 17, 0.28);
   --sb-depth: #9daca4;
+  --sb-danger: #b3261e;
 }

@@ -106,8 +106,10 @@ En tant qu'**administrateur**, je veux disposer de droits supplémentaires par r
 
 **Critères d'acceptation :**
 
-- Il existe deux rôles : Admin et User.
-- Les pages et actions d'administration sont inaccessibles aux User.
+- Il existe deux rôles : Admin et User. Un nouveau compte est User.
+- L'admin a accès à toutes les pages et actions du site.
+- Les pages et actions d'administration sont inaccessibles aux User, ce qui est vérifié côté serveur.
+- Un admin peut donner ou retirer le rôle Admin à un autre compte, mais pas se le retirer à lui-même.
 
 ---
 
@@ -267,3 +269,19 @@ En tant qu'**utilisateur**, je veux choisir mon poste dans une liste (poste de j
 
 - La liste des postes est définie par les administrateurs.
 - Je peux changer de poste, ou ne pas en indiquer.
+
+---
+
+## Compte utilisateur (#53)
+
+### US-29 – Gérer mon compte
+
+En tant qu'**utilisateur**, je veux consulter et modifier les informations de mon compte, afin qu'elles restent à jour.
+
+**Critères d'acceptation :**
+
+- La page « Mon compte » est accessible depuis mon pseudo dans la navbar, et uniquement une fois connecté.
+- Je peux modifier mon nom, prénom, pseudo, e-mail, téléphone, année de naissance, Système/Planète et District, avec les mêmes règles de validation qu'à l'inscription (pseudo et e-mail uniques).
+- Je peux changer mon mot de passe en saisissant l'ancien, puis le nouveau deux fois.
+- Je peux supprimer mon compte après avoir confirmé avec mon mot de passe ; mes réservations sont supprimées avec lui, mes commandes sont conservées mais anonymisées, et je suis déconnecté.
+- Le dernier administrateur ne peut pas supprimer son compte.

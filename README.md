@@ -75,6 +75,7 @@ Autres scripts :
 | `npm run db:migrate` | Applique les migrations à la base locale (et en crée une si le schéma a changé) |
 | `npm run db:reset`   | Vide la base locale et rejoue toutes les migrations                             |
 | `npm run db:studio`  | Ouvre Prisma Studio pour voir et modifier les données                           |
+| `npm run user:role -- <pseudo> [ADMIN\|USER]` | Donne (ou retire) le rôle administrateur à un compte          |
 
 Les polices (Unbounded, Manrope) sont chargées depuis Google Fonts : il faut une connexion internet.
 
@@ -120,12 +121,33 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `POST /api/auth/login`    | Vérifie l'e-mail (ou le pseudo) et le mot de passe, puis ouvre une session                              |
 | `GET /api/auth/me`        | Renvoie l'utilisateur associé au cookie de session valide                                               |
 | `POST /api/auth/logout`   | Efface le cookie de session                                                                             |
+| `PATCH /api/account`      | Connecté : modifie les informations du compte (US-29)                                                   |
+| `POST /api/account/password` | Connecté : change le mot de passe (`motDePasseActuel`, `nouveauMotDePasse`)                         |
+| `DELETE /api/account`     | Connecté : supprime le compte après vérification du mot de passe (`motDePasse`)                         |
+| `GET /api/admin/users`    | Admin : liste les comptes                                                                               |
+| `PATCH /api/admin/users`  | Admin : change le rôle d'un compte (`{ "id": 2, "role": "ADMIN" }`)                                     |
 
 La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSite=Lax` et, en production, `Secure`. JavaScript ne peut pas lire le jeton et il n'est pas stocké dans `localStorage` ni dans la base. La base conserve normalement le compte et son hash de mot de passe ; elle ne sert pas d'écran d'administration.
 
 Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
 
-Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette.
+Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et créez la fonction Vercel correspondante dans `api/`.
+
+### Rôles (US-10)
+
+Chaque compte a un rôle `USER` (par défaut) ou `ADMIN`. Le rôle n'est pas stocké dans le cookie : `server/guards.ts` le relit en base à chaque requête, donc un compte rétrogradé perd ses droits immédiatement. Protégez une route ainsi :
+
+```ts
+app.post("/api/admin/articles", async (request, response) => {
+  const admin = await requireAdmin(request, response); // répond 401 ou 403 sinon
+  if (!admin) return;
+  // ...
+});
+```
+
+Utilisez `requireUser` pour une route réservée aux comptes connectés. Côté React, `isAdmin(user)` (dans `src/shared/types.ts`) sert seulement à masquer les liens : la vraie vérification est celle de l'API.
+
+Le premier administrateur se crée en ligne de commande, après s'être inscrit sur le site : `npm run user:role -- <pseudo>`. En production, lancez la même commande avec `TURSO_DATABASE_URL` et `TURSO_AUTH_TOKEN` définis. Il peut ensuite nommer les autres admins depuis la page `/admin`.
 
 ## Déploiement (Vercel)
 
@@ -141,7 +163,7 @@ L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. 
 Pour activer l'inscription sur le site déployé :
 
 1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
-2. Créez les tables dans cette nouvelle base en appliquant une seule fois la migration initiale. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`. Cette migration crée les mêmes tables et relations que le schéma local ; elle ne copie pas les comptes de `dev.db`.
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec `20261201210521_commande_anonymisee`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
 3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
 4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
 5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
@@ -159,8 +181,13 @@ prisma/
 server/                 L'API (Node, jamais envoyée au navigateur)
   index.ts              Serveur Express local
   auth.ts               Logique partagée d'inscription et de connexion
+  account.ts            Modification, mot de passe et suppression du compte (US-29)
+  admin.ts              Actions d'administration (US-10)
+  guards.ts             requireUser / requireAdmin : vérifient la session et le rôle
+  respond.ts            Applique le cookie de session et envoie la réponse
   prisma.ts             Client Prisma partagé
-api/                    Fonctions Vercel pour /api/auth/* et /api/health
+api/                    Fonctions Vercel (mêmes routes que server/index.ts)
+scripts/set-role.ts     Donne ou retire le rôle admin (npm run user:role)
 tsconfig.server.json    Compilation de l'API dans dist-server/
 src/
   generated/prisma/     Client Prisma généré (non commité)
@@ -172,6 +199,11 @@ src/
     CalendarPage.tsx    Calendrier : MonthGrid, WeekGrid, EventList, EventChip, EventModal
     ShopPage.tsx        Boutique (la liste SHOP_ITEMS est vide pour l'instant)
     AuthPage.tsx        Connexion et inscription, appelle /api/auth/...
+    AccountPage.tsx     Mon compte (/compte) : profil, mot de passe, suppression
+    AdminPage.tsx       Administration (/admin) : rôles des comptes, réservée aux admins
+    FormField.tsx       Champ de formulaire partagé
+    AccountMenu.tsx     Pastille du membre dans la navbar et son menu (Mon compte, Administration, déconnexion)
+    MemberOrb.tsx       Pastille ballon-planète aux initiales : grise pour un membre, orange pour un admin
     bridge.css          Relie les variables de Bootstrap aux tokens et ajoute ce que Bootstrap n'a pas
   shared/
     tokens.css          Couleurs et polices
@@ -183,7 +215,8 @@ src/
     content.ts          Liens, règles, tuiles, pied de page (et leurs types)
     events.ts           Événements fictifs du calendrier
     calendarUtils.ts    Calculs de dates du calendrier
-    types.ts            Types partagés (`User`)
+    types.ts            Types partagés (`User`, `Role`) et `isAdmin`
+    api.ts              callApi : appel JSON vers l'API avec message d'erreur
 ```
 
 L'ordre des imports dans `main.tsx` compte : Bootstrap, puis `tokens.css`, `base.css` et `bridge.css`.
