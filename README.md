@@ -74,7 +74,7 @@ Autres scripts :
 | `npm run lint`       | Lance ESLint                                                                    |
 | `npm run db:migrate` | Applique les migrations à la base locale (et en crée une si le schéma a changé) |
 | `npm run db:reset`   | Vide la base locale et rejoue toutes les migrations                             |
-| `npm run db:studio`  | Ouvre Prisma Studio pour voir et modifier les données                           |
+| `npm run db:studio`  | Ouvre Prisma Studio sur la base locale pour voir et modifier les données        |
 | `npm run user:role -- <pseudo> [ADMIN\|USER]` | Donne (ou retire) le rôle administrateur à un compte          |
 
 Les polices (Unbounded, Manrope) sont chargées depuis Google Fonts : il faut une connexion internet.
@@ -101,6 +101,8 @@ Modifier le schéma :
 3. Commitez le schéma **et** le nouveau dossier de migration ensemble. Ne modifiez jamais une migration déjà poussée.
 
 Après un pull qui apporte de nouvelles migrations, relancez `npm run db:migrate`.
+
+Pour voir et modifier les données, lancez `npm run db:studio` : Prisma Studio s'ouvre dans le navigateur (l'adresse est aussi affichée dans le terminal). Les options sont transmises à Studio, par exemple `npm run db:studio -- --port 5556`. Lancer directement `npx prisma studio` ne marche pas : Prisma Studio 7 refuse les URL SQLite de la forme `file:./prisma/dev.db`, et `scripts/studio.ts` lui passe donc le chemin absolu de la base.
 
 Le client Prisma ne tourne que côté serveur (Node), jamais dans le navigateur. Il est créé une seule fois dans `server/prisma.ts` ; importez-le depuis là :
 
@@ -188,6 +190,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   prisma.ts             Client Prisma partagé
 api/                    Fonctions Vercel (mêmes routes que server/index.ts)
 scripts/set-role.ts     Donne ou retire le rôle admin (npm run user:role)
+scripts/studio.ts       Lance Prisma Studio sur la base SQLite locale (npm run db:studio)
 tsconfig.server.json    Compilation de l'API dans dist-server/
 src/
   generated/prisma/     Client Prisma généré (non commité)
