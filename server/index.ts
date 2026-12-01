@@ -1,8 +1,12 @@
 import "dotenv/config";
 import express from "express";
+import { changePassword, deleteAccount, updateProfile } from "./account.js";
+import { listUsers, setUserRole } from "./admin.js";
 import { getSessionUser, loginAccount, registerAccount } from "./auth.js";
+import { requireAdmin, requireUser } from "./guards.js";
 import { prisma } from "./prisma.js";
-import { clearSessionCookie, readSession, setSessionCookie } from "./session.js";
+import { sendResult } from "./respond.js";
+import { clearSessionCookie, readSession } from "./session.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -14,19 +18,11 @@ app.get("/api/health", (_request, response) => {
 });
 
 app.post("/api/auth/register", async (request, response) => {
-  const result = await registerAccount(request.body);
-  if (result.sessionUser) {
-    await setSessionCookie(response, result.sessionUser);
-  }
-  response.status(result.status).json(result.body);
+  await sendResult(response, await registerAccount(request.body));
 });
 
 app.post("/api/auth/login", async (request, response) => {
-  const result = await loginAccount(request.body);
-  if (result.sessionUser) {
-    await setSessionCookie(response, result.sessionUser);
-  }
-  response.status(result.status).json(result.body);
+  await sendResult(response, await loginAccount(request.body));
 });
 
 app.get("/api/auth/me", async (request, response) => {
@@ -48,6 +44,33 @@ app.get("/api/auth/me", async (request, response) => {
 app.post("/api/auth/logout", (_request, response) => {
   clearSessionCookie(response);
   response.status(200).json({ status: "ok" });
+});
+
+// Compte de l'utilisateur connecté (US-29)
+app.patch("/api/account", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await updateProfile(user.id, request.body));
+});
+
+app.delete("/api/account", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await deleteAccount(user.id, request.body));
+});
+
+app.post("/api/account/password", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await changePassword(user.id, request.body));
+});
+
+// Administration (US-10) : vérifiée côté serveur par requireAdmin.
+app.get("/api/admin/users", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await listUsers());
+});
+
+app.patch("/api/admin/users", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await setUserRole(admin.id, request.body));
 });
 
 const server = app.listen(port, () => {

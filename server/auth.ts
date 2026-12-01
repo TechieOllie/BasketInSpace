@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { Prisma } from "../src/generated/prisma/client.js";
+import { Prisma, type Role } from "../src/generated/prisma/client.js";
 import { prisma } from "./prisma.js";
 import { isSessionSecretConfigured } from "./session.js";
 
@@ -8,11 +8,13 @@ export interface AuthResult {
   body: {
     error?: string;
     user?: AuthUser;
+    users?: AuthUser[];
   };
   sessionUser?: {
     userId: number;
     pseudo: string;
   };
+  clearSession?: boolean;
 }
 
 export interface AuthUser {
@@ -25,10 +27,10 @@ export interface AuthUser {
   anneeNaissance?: number;
   planete?: string;
   district?: string;
-  role?: string;
+  role?: Role;
 }
 
-interface RegistrationInput {
+export interface ProfileInput {
   nom: string;
   prenom: string;
   pseudo: string;
@@ -37,8 +39,27 @@ interface RegistrationInput {
   anneeNaissance: number;
   planete: string;
   district: string;
+}
+
+interface RegistrationInput extends ProfileInput {
   motDePasse: string;
 }
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+// Champs renvoyés au navigateur : jamais le mot de passe.
+export const publicUserSelect = {
+  id: true,
+  nom: true,
+  prenom: true,
+  pseudo: true,
+  email: true,
+  telephone: true,
+  anneeNaissance: true,
+  planete: true,
+  district: true,
+  role: true,
+} as const;
 
 export async function registerAccount(body: unknown): Promise<AuthResult> {
   if (!isSessionSecretConfigured()) {
@@ -60,18 +81,7 @@ export async function registerAccount(body: unknown): Promise<AuthResult> {
   try {
     const user = await prisma.user.create({
       data: { ...input, motDePasse: hashPassword(input.motDePasse) },
-      select: {
-        id: true,
-        nom: true,
-        prenom: true,
-        pseudo: true,
-        email: true,
-        telephone: true,
-        anneeNaissance: true,
-        planete: true,
-        district: true,
-        role: true,
-      },
+      select: publicUserSelect,
     });
 
     return {
@@ -131,6 +141,7 @@ export async function loginAccount(body: unknown): Promise<AuthResult> {
           prenom: user.prenom,
           nom: user.nom,
           email: user.email,
+          role: user.role,
         },
       },
       sessionUser: { userId: user.id, pseudo: user.pseudo },
@@ -144,17 +155,27 @@ export async function loginAccount(body: unknown): Promise<AuthResult> {
 export async function getSessionUser(userId: number): Promise<AuthUser | null> {
   return prisma.user.findUnique({
     where: { id: userId },
-    select: {
-      id: true,
-      nom: true,
-      prenom: true,
-      pseudo: true,
-      email: true,
-    },
+    select: publicUserSelect,
   });
 }
 
 function parseRegistrationInput(body: unknown): RegistrationInput | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const profile = parseProfileInput(body);
+  const motDePasse = readText(body.motDePasse);
+
+  if (!profile || !motDePasse || motDePasse.length < MIN_PASSWORD_LENGTH) {
+    return null;
+  }
+
+  return { ...profile, motDePasse };
+}
+
+// Champs communs à l'inscription et à la modification du compte (US-08, US-29).
+export function parseProfileInput(body: unknown): ProfileInput | null {
   if (!isRecord(body)) {
     return null;
   }
@@ -166,7 +187,6 @@ function parseRegistrationInput(body: unknown): RegistrationInput | null {
   const telephone = readText(body.telephone);
   const planete = readText(body.planete);
   const district = readText(body.district);
-  const motDePasse = readText(body.motDePasse);
   const anneeNaissance = readYear(body.anneeNaissance);
 
   if (
@@ -177,10 +197,8 @@ function parseRegistrationInput(body: unknown): RegistrationInput | null {
     !telephone ||
     !planete ||
     !district ||
-    !motDePasse ||
     anneeNaissance === null ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    motDePasse.length < 8 ||
     pseudo.length < 3 ||
     pseudo.length > 30
   ) {
@@ -196,15 +214,14 @@ function parseRegistrationInput(body: unknown): RegistrationInput | null {
     anneeNaissance,
     planete,
     district,
-    motDePasse,
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readText(value: unknown): string | null {
+export function readText(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
   }
@@ -221,13 +238,13 @@ function readYear(value: unknown): number | null {
   return value;
 }
 
-function hashPassword(password: string): string {
+export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(password, salt, 64).toString("hex");
   return `scrypt$${salt}$${hash}`;
 }
 
-function verifyPassword(password: string, storedPassword: string): boolean {
+export function verifyPassword(password: string, storedPassword: string): boolean {
   const [algorithm, salt, storedHash] = storedPassword.split("$");
 
   if (algorithm !== "scrypt" || !salt || !storedHash) {
@@ -239,6 +256,6 @@ function verifyPassword(password: string, storedPassword: string): boolean {
   return actualHash.length === expectedHash.length && timingSafeEqual(actualHash, expectedHash);
 }
 
-function isUniqueConstraintError(error: unknown): error is Prisma.PrismaClientKnownRequestError {
+export function isUniqueConstraintError(error: unknown): error is Prisma.PrismaClientKnownRequestError {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }

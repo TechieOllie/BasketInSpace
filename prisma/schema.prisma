@@ -108,12 +108,13 @@ model Article {
   lignes    LigneCommande[]
 }
 
+// userId devient null quand le compte est supprimé : la commande est conservée, anonymisée (US-29).
 model Commande {
   id     Int      @id @default(autoincrement())
-  userId Int
+  userId Int?
   creeLe DateTime @default(now())
 
-  user   User            @relation(fields: [userId], references: [id])
+  user   User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   lignes LigneCommande[]
 }
 

@@ -6,5 +6,5 @@
     "rootDir": ".",
     "allowImportingTsExtensions": false
   },
-  "include": ["server", "api"]
+  "include": ["server", "api", "scripts"]
 }

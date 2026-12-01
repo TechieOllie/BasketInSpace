@@ -1,0 +1,24 @@
+meta {
+  name: Update account
+  type: http
+  seq: 1
+}
+
+patch {
+  url: {{baseUrl}}/api/account
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nom": "Dupont",
+    "prenom": "Alex",
+    "pseudo": "alexdupont",
+    "email": "alex.dupont@example.com",
+    "telephone": "0600000000",
+    "anneeNaissance": 2000,
+    "planete": "Mars",
+    "district": "Olympus"
+  }
+}

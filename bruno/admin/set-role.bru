@@ -1,0 +1,18 @@
+meta {
+  name: Set user role
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": 2,
+    "role": "ADMIN"
+  }
+}
