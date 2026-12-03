@@ -36,6 +36,11 @@ export default function EventModal({
   const booked = event.capacity - event.spotsLeft;
   const sameDay = event.start.slice(0, 10) === event.end.slice(0, 10);
 
+  function askConfirmation(action: "cancel" | "delete") {
+    setNotice(null);
+    setConfirming(action);
+  }
+
   async function setReserved(reserve: boolean) {
     setPending(true);
     setNotice(null);
@@ -144,7 +149,7 @@ export default function EventModal({
                 <button type="button" className="btn btn-outline-secondary rounded-pill px-3" disabled={pending} onClick={() => onEdit(event)}>
                   Modifier
                 </button>
-                <button type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => setConfirming("delete")}>
+                <button type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => askConfirmation("delete")}>
                   Supprimer
                 </button>
               </div>
@@ -152,7 +157,7 @@ export default function EventModal({
             {past ? (
               <span className="text-body-secondary">{event.reserved ? "Vous aviez réservé" : "Réservations closes"}</span>
             ) : event.reserved ? (
-              <button key="cancel" type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => setConfirming("cancel")}>
+              <button key="cancel" type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => askConfirmation("cancel")}>
                 Annuler ma réservation
               </button>
             ) : full ? (
