@@ -1,5 +1,5 @@
 // Menu du compte dans la navbar : la pastille du membre ouvre un petit panneau
-// (Mon compte, Administration pour les admins, Se déconnecter).
+// (Mon compte, Mes réservations, Administration pour les admins, Se déconnecter).
 // Sur grand écran le panneau flotte sous la capsule ; dans le menu mobile il s'insère dans la liste.
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
@@ -60,6 +60,7 @@ export default function AccountMenu({ user, onLogout }: { user: User; onLogout?:
             <span className="sb-account-pop__email">{user.email}</span>
           </p>
           <NavLink className={itemClass} to="/compte" onClick={close}>Mon compte</NavLink>
+          <NavLink className={itemClass} to="/reservation" onClick={close}>Mes réservations</NavLink>
           {isAdmin(user) ? (
             <NavLink className={itemClass} to="/admin" onClick={close}>Administration</NavLink>
           ) : null}

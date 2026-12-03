@@ -1,0 +1,17 @@
+meta {
+  name: Delete event
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/events
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": 1
+  }
+}

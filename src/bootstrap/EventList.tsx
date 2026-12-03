@@ -6,12 +6,14 @@ import { formatLongDate, formatTime } from "../shared/calendarUtils";
 export default function EventList({
   eventsByDay,
   onSelect,
+  emptyText = "Aucun événement sur cette période.",
 }: {
   eventsByDay: Map<string, ClubEvent[]>;
   onSelect: (event: ClubEvent) => void;
+  emptyText?: string;
 }) {
   if (eventsByDay.size === 0) {
-    return <p className="text-body-secondary text-center py-5 m-0">Aucun événement sur cette période.</p>;
+    return <p className="text-body-secondary text-center py-5 m-0">{emptyText}</p>;
   }
 
   return (
@@ -34,8 +36,11 @@ export default function EventList({
                   <span className="flex-grow-1 text-start">
                     <span className="d-block fw-bold">{event.title}</span>
                     <span className="small text-body-secondary">
-                      {EVENT_TYPES[event.type]} · {event.planet}, {event.district}
+                      {EVENT_TYPES[event.type]} · {event.venue.planet}, {event.venue.district}
                     </span>
+                  </span>
+                  <span className="sb-cal-item-spots">
+                    {event.reserved ? "Réservé" : event.spotsLeft === 0 ? "Complet" : `${event.spotsLeft} place${event.spotsLeft > 1 ? "s" : ""}`}
                   </span>
                 </button>
               </li>
