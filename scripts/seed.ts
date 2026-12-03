@@ -1,0 +1,73 @@
+// Remplit la base avec les clubs, lieux et événements de démonstration (#14).
+// Usage : npm run db:seed
+// Relançable sans doublon : les clubs et lieux déjà présents sont gardés, et les
+// événements ne sont ajoutés que si le calendrier est vide.
+import { prisma } from "../server/prisma.js";
+
+const CLUBS = [
+  { nom: "BasketInSpace", planete: "Lune", district: "Mer de la Tranquillité", description: "Le club fondateur de la fédération." },
+  { nom: "Comètes de Mars", planete: "Mars", district: "Olympus Mons", description: "Les spécialistes du tir longue distance." },
+  { nom: "Nébuleuses d'Orion", planete: "Orion Prime", district: "Ceinture Est", description: "Un jeu de passes en orbite." },
+  { nom: "Satellites de Titan", planete: "Titan", district: "Lac Kraken", description: "La meilleure défense du système." },
+];
+
+const LIEUX = [
+  { nom: "Dôme Lunaire", planete: "Lune", district: "Mer de la Tranquillité" },
+  { nom: "Arène Orbitale", planete: "Lune", district: "Cratère Tycho" },
+  { nom: "Base Olympus", planete: "Mars", district: "Olympus Mons" },
+  { nom: "Station Nébula", planete: "Orion Prime", district: "Ceinture Est" },
+  { nom: "Hangar Kraken", planete: "Titan", district: "Lac Kraken" },
+];
+
+// jour : nombre de jours après aujourd'hui. Deux clubs pour un match, un pour un entraînement.
+const EVENEMENTS = [
+  { jour: -4, heure: 18, minutes: 90, titre: "Entraînement en apesanteur", lieu: 0, clubs: [0], capacite: 12 },
+  { jour: 1, heure: 17, minutes: 60, titre: "Séance découverte", lieu: 1, clubs: [0], capacite: 10, description: "Pour les nouveaux joueurs : prise en main des rebonds en faible gravité." },
+  { jour: 2, heure: 18, minutes: 90, titre: "Tirs en gravité réduite", lieu: 2, clubs: [1], capacite: 14 },
+  { jour: 3, heure: 20, minutes: 120, titre: "BasketInSpace vs Comètes de Mars", lieu: 1, clubs: [0, 1], capacite: 200 },
+  { jour: 6, heure: 18, minutes: 90, titre: "Entraînement en apesanteur", lieu: 0, clubs: [0], capacite: 12 },
+  { jour: 7, heure: 19, minutes: 90, titre: "Passes en orbite", lieu: 3, clubs: [2], capacite: 12 },
+  { jour: 8, heure: 18, minutes: 90, titre: "Entraînement de défense", lieu: 4, clubs: [3], capacite: 2, description: "Séance en petit groupe." },
+  { jour: 10, heure: 19, minutes: 120, titre: "Nébuleuses d'Orion vs Satellites de Titan", lieu: 3, clubs: [2, 3], capacite: 150 },
+  { jour: 13, heure: 18, minutes: 90, titre: "Entraînement en apesanteur", lieu: 0, clubs: [0], capacite: 12 },
+  { jour: 17, heure: 20, minutes: 120, titre: "BasketInSpace vs Nébuleuses d'Orion", lieu: 1, clubs: [0, 2], capacite: 200 },
+  { jour: 24, heure: 15, minutes: 120, titre: "Comètes de Mars vs Satellites de Titan", lieu: 2, clubs: [1, 3], capacite: 180 },
+  { jour: 31, heure: 20, minutes: 120, titre: "Satellites de Titan vs BasketInSpace", lieu: 4, clubs: [3, 0], capacite: 160 },
+];
+
+const clubIds: number[] = [];
+for (const club of CLUBS) {
+  const row = await prisma.club.findFirst({ where: { nom: club.nom } })
+    ?? await prisma.club.create({ data: { ...club, logoUrl: "" } });
+  clubIds.push(row.id);
+}
+
+const lieuIds: number[] = [];
+for (const lieu of LIEUX) {
+  const row = await prisma.lieu.upsert({ where: { nom: lieu.nom }, create: lieu, update: {} });
+  lieuIds.push(row.id);
+}
+
+if ((await prisma.evenement.count()) > 0) {
+  console.log("Clubs et lieux en place. Le calendrier contient déjà des événements : rien n'y est ajouté.");
+} else {
+  for (const { jour, heure, minutes, lieu, clubs, ...details } of EVENEMENTS) {
+    const debut = new Date();
+    debut.setDate(debut.getDate() + jour);
+    debut.setHours(heure, 0, 0, 0);
+
+    await prisma.evenement.create({
+      data: {
+        ...details,
+        type: clubs.length === 2 ? "MATCH" : "ENTRAINEMENT",
+        debut,
+        fin: new Date(debut.getTime() + minutes * 60_000),
+        lieuId: lieuIds[lieu],
+        clubHoteId: clubIds[clubs[0]],
+        clubInviteId: clubs.length === 2 ? clubIds[clubs[1]] : null,
+      },
+    });
+  }
+  console.log(`${CLUBS.length} clubs, ${LIEUX.length} lieux et ${EVENEMENTS.length} événements en place.`);
+}
+await prisma.$disconnect();

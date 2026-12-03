@@ -10,6 +10,17 @@ export function toDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** "2026-10-09T18:00" pour une date locale, triable et utilisable dans un champ datetime-local. */
+export function toLocalDateTime(date: Date): string {
+  const h = String(date.getHours()).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${toDateKey(date)}T${h}:${min}`;
+}
+
+export function hasStarted(event: ClubEvent): boolean {
+  return event.start <= toLocalDateTime(new Date());
+}
+
 export function fromDateKey(key: string): Date {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);

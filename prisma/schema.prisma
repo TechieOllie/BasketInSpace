@@ -57,18 +57,31 @@ model User {
 
 // --- Calendrier et réservations ---
 
+model Lieu {
+  id       Int    @id @default(autoincrement())
+  nom      String @unique
+  planete  String
+  district String
+
+  evenements Evenement[]
+}
+
+// Match : clubHote reçoit clubInvite. Entraînement : clubHote seul.
 model Evenement {
   id           Int           @id @default(autoincrement())
   type         TypeEvenement
+  titre        String
+  description  String?
   debut        DateTime
-  planete      String
-  district     String
+  fin          DateTime
+  lieuId       Int
   capacite     Int
   clubHoteId   Int
   clubInviteId Int?
   scoreHote    Int?
   scoreInvite  Int?
 
+  lieu         Lieu          @relation(fields: [lieuId], references: [id])
   clubHote     Club          @relation("ClubHote", fields: [clubHoteId], references: [id])
   clubInvite   Club?         @relation("ClubInvite", fields: [clubInviteId], references: [id], onDelete: SetNull)
   reservations Reservation[]

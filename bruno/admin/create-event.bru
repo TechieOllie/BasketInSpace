@@ -1,0 +1,23 @@
+meta {
+  name: Create event
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/events
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "match",
+    "title": "",
+    "start": "2027-01-15T19:00:00Z",
+    "end": "2027-01-15T21:00:00Z",
+    "capacity": 100,
+    "clubIds": [1, 2],
+    "venueId": 1
+  }
+}

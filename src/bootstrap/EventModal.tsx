@@ -1,107 +1,182 @@
-// Détails d'un événement (US-15), avec les classes de modale Bootstrap
-// mais pilotée par React (sans le JS de Bootstrap), comme la Navbar.
-import { useEffect } from "react";
+// Détails d'un événement (US-15), réservation (US-18, US-19) et actions des admins (US-17).
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import type { ClubEvent } from "../shared/events";
-import { EVENT_TYPES, getClub } from "../shared/events";
-import type { User } from "../shared/types";
-import { formatLongDate, formatTime } from "../shared/calendarUtils";
+import { callApi } from "../shared/api";
+import { EVENT_TYPES, type Club, type ClubEvent } from "../shared/events";
+import { isAdmin, type User } from "../shared/types";
+import { formatLongDate, formatTime, hasStarted } from "../shared/calendarUtils";
+import Modal from "./Modal";
+import "./AccountPage.css";
+
+type Notice = { kind: "success" | "error"; text: string } | null;
 
 export default function EventModal({
   event,
+  clubs,
   user,
   onClose,
+  onChanged,
+  onEdit,
 }: {
   event: ClubEvent;
+  clubs: Club[];
   user: User | null;
   onClose: () => void;
+  /** Recharge les événements après une réservation, une annulation ou une suppression. */
+  onChanged: () => Promise<void>;
+  onEdit?: (event: ClubEvent) => void;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.classList.add("modal-open");
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.classList.remove("modal-open");
-    };
-  }, [onClose]);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState<"cancel" | "delete" | null>(null);
 
-  const clubs = event.clubIds.map(getClub).filter((club) => club !== undefined);
+  const eventClubs = event.clubIds.flatMap((id) => clubs.find((club) => club.id === id) ?? []);
   const full = event.spotsLeft === 0;
-  // US-04 : sans utilisateur connecté, réserver renvoie vers /connexion.
-  // La page de réservation elle-même relève de US-18.
-  const bookingHref = user ? `/reservation?event=${event.id}` : "/connexion";
+  const past = hasStarted(event);
+  const booked = event.capacity - event.spotsLeft;
+  const sameDay = event.start.slice(0, 10) === event.end.slice(0, 10);
+
+  function askConfirmation(action: "cancel" | "delete") {
+    setNotice(null);
+    setConfirming(action);
+  }
+
+  async function setReserved(reserve: boolean) {
+    setPending(true);
+    setNotice(null);
+    const result = await callApi("/api/reservations", reserve ? "POST" : "DELETE", { id: event.id });
+    // Même en cas d'échec : l'événement a pu devenir complet entre-temps.
+    await onChanged();
+    setPending(false);
+    setConfirming(null);
+    setNotice(
+      result.ok
+        ? { kind: "success", text: reserve ? "Réservation confirmée. À bientôt sur le terrain !" : "Réservation annulée." }
+        : { kind: "error", text: result.error ?? "L'opération a échoué. Réessayez." },
+    );
+  }
+
+  async function remove() {
+    setPending(true);
+    setNotice(null);
+    const result = await callApi("/api/admin/events", "DELETE", { id: event.id });
+    if (result.ok) {
+      onClose();
+      await onChanged();
+      return;
+    }
+    setPending(false);
+    setConfirming(null);
+    setNotice({ kind: "error", text: result.error ?? "Impossible de supprimer l'événement." });
+  }
 
   return (
-    <>
-      <div
-        className="modal fade show d-block sb-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="event-title"
-        onClick={onClose}
-      >
-        <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-content sb-glass border p-2">
-            <div className="modal-header border-0 pb-0">
-              <span className={`sb-badge sb-ev--${event.type}`}>
-                <span className="sb-ev-dot" />
-                {EVENT_TYPES[event.type]}
-              </span>
-              <button type="button" className="sb-icon-btn ms-auto" aria-label="Fermer" onClick={onClose}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="modal-body">
-              <h2 id="event-title" className="sb-display fs-4 mb-4">{event.title}</h2>
-              <dl className="sb-modal-info m-0">
-                <dt>Date</dt>
-                <dd>{formatLongDate(event.start.slice(0, 10))}</dd>
-                <dt>Heure</dt>
-                <dd>{formatTime(event.start)} – {formatTime(event.end)}</dd>
-                <dt>Lieu</dt>
-                <dd>
-                  {event.venue}
-                  <span className="d-block fw-normal text-body-secondary">
-                    {event.planet}, district {event.district}
-                  </span>
-                </dd>
-                <dt>{clubs.length > 1 ? "Clubs" : "Club"}</dt>
-                <dd>{clubs.map((club) => club.name).join(" vs ")}</dd>
-                <dt>Places</dt>
-                <dd>
-                  {full ? (
-                    <span className="sb-accent-text">Complet</span>
-                  ) : (
-                    `${event.spotsLeft} restante${event.spotsLeft > 1 ? "s" : ""}`
-                  )}
-                  <span className="fw-normal text-body-secondary"> sur {event.capacity}</span>
-                </dd>
-              </dl>
-              {event.description && <p className="mt-3 mb-0 text-body-secondary">{event.description}</p>}
-            </div>
-
-            <div className="modal-footer border-0 pt-0">
-              {full ? (
-                <button type="button" className="btn btn-outline-secondary rounded-pill px-4" disabled>
-                  Complet
-                </button>
-              ) : (
-                <Link to={bookingHref} className="btn btn-primary rounded-pill px-4 sb-raised">
-                  {event.type === "match" ? "Réserver ma place" : "Réserver cette séance"}
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
+    <Modal
+      labelledBy="event-title"
+      onClose={onClose}
+      header={
+        <span className={`sb-badge sb-ev--${event.type}`}>
+          <span className="sb-ev-dot" />
+          {EVENT_TYPES[event.type]}
+        </span>
+      }
+    >
+      <div className="modal-body">
+        <h2 id="event-title" className="sb-display fs-4 mb-4">{event.title}</h2>
+        <dl className="sb-modal-info m-0">
+          <dt>Date</dt>
+          <dd>{formatLongDate(event.start.slice(0, 10))}</dd>
+          <dt>Heure</dt>
+          <dd>
+            {formatTime(event.start)} – {sameDay ? "" : `${formatLongDate(event.end.slice(0, 10))}, `}
+            {formatTime(event.end)}
+          </dd>
+          <dt>Lieu</dt>
+          <dd>
+            {event.venue.name}
+            <span className="d-block fw-normal text-body-secondary">
+              {event.venue.planet}, district {event.venue.district}
+            </span>
+          </dd>
+          <dt>{eventClubs.length > 1 ? "Clubs" : "Club"}</dt>
+          <dd>{eventClubs.map((club) => club.name).join(" vs ")}</dd>
+          <dt>Places</dt>
+          <dd>
+            {full ? (
+              <span className="sb-accent-text">Complet</span>
+            ) : (
+              `${event.spotsLeft} restante${event.spotsLeft > 1 ? "s" : ""}`
+            )}
+            <span className="fw-normal text-body-secondary"> sur {event.capacity}</span>
+          </dd>
+        </dl>
+        {event.description && <p className="mt-3 mb-0 text-body-secondary">{event.description}</p>}
+        <p
+          className={`sb-event-notice sb-event-notice--${notice?.kind ?? "none"} ${notice ? "mt-3" : ""} mb-0`}
+          role="status"
+          aria-live="polite"
+        >
+          {notice?.text}
+        </p>
       </div>
-      <div className="modal-backdrop fade show" />
-    </>
+
+      <div className="modal-footer border-0 pt-0">
+        {confirming ? (
+          <>
+            <p className="m-0 me-auto small">
+              {confirming === "cancel"
+                ? "Annuler votre réservation ?"
+                : booked > 0
+                  ? `Supprimer l'événement et ses ${booked} réservation(s) ?`
+                  : "Supprimer cet événement ?"}
+            </p>
+            <button type="button" className="btn btn-outline-secondary rounded-pill px-3" disabled={pending} onClick={() => setConfirming(null)}>
+              Non
+            </button>
+            <button
+              type="button"
+              className="btn sb-btn-danger rounded-pill px-3"
+              disabled={pending}
+              onClick={() => (confirming === "cancel" ? setReserved(false) : remove())}
+            >
+              {confirming === "cancel" ? "Oui, annuler" : "Oui, supprimer"}
+            </button>
+          </>
+        ) : (
+          <>
+            {isAdmin(user) && onEdit ? (
+              <div className="d-flex gap-2 me-auto">
+                <button type="button" className="btn btn-outline-secondary rounded-pill px-3" disabled={pending} onClick={() => onEdit(event)}>
+                  Modifier
+                </button>
+                <button type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => askConfirmation("delete")}>
+                  Supprimer
+                </button>
+              </div>
+            ) : null}
+            {past ? (
+              <span className="text-body-secondary">{event.reserved ? "Vous aviez réservé" : "Réservations closes"}</span>
+            ) : event.reserved ? (
+              <button key="cancel" type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => askConfirmation("cancel")}>
+                Annuler ma réservation
+              </button>
+            ) : full ? (
+              <button type="button" className="btn btn-outline-secondary rounded-pill px-4" disabled>
+                Complet
+              </button>
+            ) : user ? (
+              <button key="book" type="button" className="btn btn-primary rounded-pill px-4 sb-raised" disabled={pending} onClick={() => setReserved(true)}>
+                {pending ? "Réservation..." : event.type === "match" ? "Réserver ma place" : "Réserver cette séance"}
+              </button>
+            ) : (
+              // US-04 : sans utilisateur connecté, réserver renvoie vers /connexion.
+              <Link to="/connexion" className="btn btn-primary rounded-pill px-4 sb-raised">
+                Se connecter pour réserver
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }

@@ -1,0 +1,17 @@
+meta {
+  name: Cancel reservation
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/api/reservations
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": 1
+  }
+}

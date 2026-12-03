@@ -6,6 +6,7 @@ import AuthPage from "./bootstrap/AuthPage";
 import ShopPage from "./bootstrap/ShopPage";
 import AccountPage from "./bootstrap/AccountPage";
 import AdminPage from "./bootstrap/AdminPage";
+import ReservationPage from "./bootstrap/ReservationPage";
 import ScrollManager from "./ScrollManager";
 import { isAdmin, type User } from "./shared/types";
 
@@ -64,6 +65,14 @@ export default function App() {
           element={
             !sessionChecked ? null
               : user ? <AccountPage user={user} onUserChange={setUser} onLogout={onLogout} />
+              : <Navigate to="/connexion" replace />
+          }
+        />
+        <Route
+          path="/reservation"
+          element={
+            !sessionChecked ? null
+              : user ? <ReservationPage user={user} onLogout={onLogout} />
               : <Navigate to="/connexion" replace />
           }
         />
