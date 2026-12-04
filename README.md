@@ -142,7 +142,7 @@ La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSit
 
 Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
 
-Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et créez la fonction Vercel correspondante dans `api/`.
+Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et ajoutez-la aussi côté Vercel dans `api/`. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`.
 
 ### Rôles (US-10)
 
@@ -196,6 +196,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   admin.ts              Actions d'administration (US-10)
   events.ts             Lecture et gestion des événements (US-15, US-17)
   reservations.ts       Réserver et annuler (US-18, US-19)
+  dispatch.ts           Choisit l'action d'une fonction Vercel qui gère plusieurs adresses
   guards.ts             requireUser / requireAdmin : vérifient la session et le rôle
   respond.ts            Applique le cookie de session et envoie la réponse
   prisma.ts             Client Prisma partagé
