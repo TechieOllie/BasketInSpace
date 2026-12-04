@@ -3,6 +3,7 @@ import express from "express";
 import { changePassword, deleteAccount, updateProfile } from "./account.js";
 import { listUsers, setUserRole } from "./admin.js";
 import { getSessionUser, loginAccount, registerAccount } from "./auth.js";
+import { getClubs } from "./clubs.js";
 import { createEvent, deleteEvent, listEvents, updateEvent } from "./events.js";
 import { requireAdmin, requireUser } from "./guards.js";
 import { prisma } from "./prisma.js";
@@ -94,6 +95,12 @@ app.delete("/api/admin/events", async (request, response) => {
 app.get("/api/events", async (request, response) => {
   const session = await readSession(request);
   await sendResult(response, await listEvents(session?.userId ?? null));
+});
+
+// Clubs, publics : la liste, ou un seul club avec ?id=
+app.get("/api/clubs", async (request, response) => {
+  const { searchParams } = new URL(request.url, "http://localhost");
+  await sendResult(response, await getClubs(searchParams.get("id")));
 });
 
 // Réservations de l'utilisateur connecté (US-18, US-19)
