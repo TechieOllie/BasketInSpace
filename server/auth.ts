@@ -69,6 +69,11 @@ export async function registerAccount(body: unknown): Promise<AuthResult> {
     };
   }
 
+  const phoneError = checkPhone(body);
+  if (phoneError) {
+    return phoneError;
+  }
+
   const input = parseRegistrationInput(body);
 
   if (!input) {
@@ -174,6 +179,41 @@ function parseRegistrationInput(body: unknown): RegistrationInput | null {
   return { ...profile, motDePasse };
 }
 
+// Numéro de téléphone (US-08, #58) : un « + » facultatif au début, puis des chiffres
+// séparés au besoin par des espaces, des points ou des tirets ; de 6 à 15 chiffres
+// en tout (15 est le maximum international, norme E.164).
+// La même règle est reprise dans le navigateur : src/shared/phone.ts.
+const PHONE_FORMAT = /^\+?[0-9][0-9 .-]*$/;
+const PHONE_MIN_DIGITS = 6;
+const PHONE_MAX_DIGITS = 15;
+
+export const INVALID_PHONE_MESSAGE =
+  "Le numéro de téléphone n'est pas valide : de 6 à 15 chiffres, avec éventuellement un + au début (espaces, points et tirets acceptés).";
+
+export function isValidPhone(phone: string): boolean {
+  if (!PHONE_FORMAT.test(phone)) {
+    return false;
+  }
+
+  const digits = phone.replace(/\D/g, "").length;
+  return digits >= PHONE_MIN_DIGITS && digits <= PHONE_MAX_DIGITS;
+}
+
+// Renvoie une erreur 400 précise si le téléphone est rempli mais mal formé.
+// Les autres champs gardent le message général de l'appelant.
+export function checkPhone(body: unknown): AuthResult | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const telephone = readText(body.telephone);
+  if (telephone && !isValidPhone(telephone)) {
+    return { status: 400, body: { error: INVALID_PHONE_MESSAGE } };
+  }
+
+  return null;
+}
+
 // Champs communs à l'inscription et à la modification du compte (US-08, US-29).
 export function parseProfileInput(body: unknown): ProfileInput | null {
   if (!isRecord(body)) {
@@ -195,6 +235,7 @@ export function parseProfileInput(body: unknown): ProfileInput | null {
     !pseudo ||
     !email ||
     !telephone ||
+    !isValidPhone(telephone) ||
     !planete ||
     !district ||
     anneeNaissance === null ||
