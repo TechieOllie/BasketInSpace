@@ -9,10 +9,11 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | Accueil                 | `/`                          | Terminée                                                       |
 | Calendrier              | `/calendrier`                | Reliée à la base ; les admins y gèrent les événements          |
 | Réservations            | `/reservation`               | Mes réservations et événements à réserver                      |
+| Clubs                   | `/clubs`, `/clubs/:id`       | Liste, membres (pseudo et poste), prochains matchs, résultats  |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
 | Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
 
-Les autres liens du menu (`/clubs`, `/scores`) mènent pour l'instant à la page d'accueil.
+Le lien `/scores` du menu mène pour l'instant à la page d'accueil.
 
 Les documents de chaque sprint (Product Backlog, Sprint Backlog, cahier de tests, compte rendu de rétrospective) sont dans [`docs/`](docs/).
 
@@ -132,6 +133,7 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `GET /api/admin/users`    | Admin : liste les comptes                                                                               |
 | `PATCH /api/admin/users`  | Admin : change le rôle d'un compte (`{ "id": 2, "role": "ADMIN" }`)                                     |
 | `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux                          |
+| `GET /api/clubs`          | Public : liste des clubs, ou un club avec ses membres et ses matchs (`?id=1`)                           |
 | `POST /api/reservations`  | Connecté : réserve un événement à venir (`{ "id": 3 }`), refusé s'il est complet                        |
 | `DELETE /api/reservations` | Connecté : annule sa réservation (`{ "id": 3 }`)                                                       |
 | `POST /api/admin/events`  | Admin : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`)                    |
@@ -195,6 +197,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   account.ts            Modification, mot de passe et suppression du compte (US-29)
   admin.ts              Actions d'administration (US-10)
   events.ts             Lecture et gestion des événements (US-15, US-17)
+  clubs.ts              Clubs, membres publics et matchs (US-22 à US-24)
   reservations.ts       Réserver et annuler (US-18, US-19)
   dispatch.ts           Choisit l'action d'une fonction Vercel qui gère plusieurs adresses
   guards.ts             requireUser / requireAdmin : vérifient la session et le rôle
@@ -213,6 +216,7 @@ src/
     HomePage.tsx        Accueil : assemble Navbar, Hero, Rules, Tiles, Footer
     Navbar.tsx  Hero.tsx  Rules.tsx  Tiles.tsx  Footer.tsx
     CalendarPage.tsx    Calendrier : MonthGrid, WeekGrid, EventList, EventChip, EventModal, EventFormModal (admin)
+    ClubsPage.tsx ClubPage.tsx  Liste des clubs et page d'un club
     ReservationPage.tsx Réservations (/reservation)
     Modal.tsx           Cadre commun des modales
     ShopPage.tsx        Boutique (la liste SHOP_ITEMS est vide pour l'instant)
@@ -232,6 +236,8 @@ src/
     Icons.tsx           Icônes SVG
     content.ts          Liens, règles, tuiles, pied de page (et leurs types)
     events.ts           Types du calendrier, partagés avec l'API
+    clubs.ts            Types des clubs, partagés avec l'API
+    useApi.ts           Lit une adresse de l'API
     useEvents.ts        Lit /api/events et convertit les dates en heure locale
     calendarUtils.ts    Calculs de dates du calendrier
     types.ts            Types partagés (`User`, `Role`) et `isAdmin`
