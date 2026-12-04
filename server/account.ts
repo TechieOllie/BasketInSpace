@@ -3,6 +3,7 @@ import {
   type AuthResult,
   hashPassword,
   isRecord,
+  checkPhone,
   isUniqueConstraintError,
   MIN_PASSWORD_LENGTH,
   parseProfileInput,
@@ -13,6 +14,11 @@ import {
 import { prisma } from "./prisma.js";
 
 export async function updateProfile(userId: number, body: unknown): Promise<AuthResult> {
+  const phoneError = checkPhone(body);
+  if (phoneError) {
+    return phoneError;
+  }
+
   const input = parseProfileInput(body);
   if (!input) {
     return { status: 400, body: { error: "Les informations du compte sont invalides." } };
