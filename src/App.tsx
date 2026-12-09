@@ -2,17 +2,18 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "./bootstrap/HomePage";
 
-// TP5 Green IT : chaque page (sauf l'accueil, point d'entrée) est un fichier JS
-// séparé, téléchargé seulement quand on la visite. Un visiteur de l'accueil ne
-// charge plus le code de l'admin, du compte, du calendrier ou de la boutique.
-const CalendarPage = lazy(() => import("./bootstrap/CalendarPage"));
-const AuthPage = lazy(() => import("./bootstrap/AuthPage"));
-const ClubPage = lazy(() => import("./bootstrap/ClubPage"));
-const ClubsPage = lazy(() => import("./bootstrap/ClubsPage"));
-const ShopPage = lazy(() => import("./bootstrap/ShopPage"));
-const AccountPage = lazy(() => import("./bootstrap/AccountPage"));
-const AdminPage = lazy(() => import("./bootstrap/AdminPage"));
-const ReservationPage = lazy(() => import("./bootstrap/ReservationPage"));
+// TP5 Green IT : l'accueil (point d'entrée) est dans le bundle principal ; les autres
+// pages sont dans un seul fichier séparé (bootstrap/pages.ts), téléchargé à la première
+// visite de l'une d'elles. Un visiteur de l'accueil ne charge pas leur code.
+const loadPages = () => import("./bootstrap/pages");
+const CalendarPage = lazy(() => loadPages().then((m) => ({ default: m.CalendarPage })));
+const AuthPage = lazy(() => loadPages().then((m) => ({ default: m.AuthPage })));
+const ClubPage = lazy(() => loadPages().then((m) => ({ default: m.ClubPage })));
+const ClubsPage = lazy(() => loadPages().then((m) => ({ default: m.ClubsPage })));
+const ShopPage = lazy(() => loadPages().then((m) => ({ default: m.ShopPage })));
+const AccountPage = lazy(() => loadPages().then((m) => ({ default: m.AccountPage })));
+const AdminPage = lazy(() => loadPages().then((m) => ({ default: m.AdminPage })));
+const ReservationPage = lazy(() => loadPages().then((m) => ({ default: m.ReservationPage })));
 import ScrollManager from "./ScrollManager";
 import { isAdmin, type User } from "./shared/types";
 
