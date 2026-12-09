@@ -7,6 +7,7 @@ const line = (color: string) => ({ stroke: color });
 export default function HeroArt() {
   return (
     <svg
+      className="sb-hero-art"
       viewBox="0 0 480 480"
       role="img"
       aria-label="Un ballon de basket entouré d'orbites, comme une planète"

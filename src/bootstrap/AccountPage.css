@@ -53,9 +53,10 @@
   box-shadow: 0 18px 30px -14px var(--sb-shadow);
 }
 .sb-player-orbit__moon {
+.sb-player-orbit:hover .sb-player-orbit__moon { animation-iteration-count: infinite; }
   position: absolute;
   inset: 0;
-  animation: sb-orbit 28s linear infinite;
+  animation: sb-orbit 28s linear 1;   /* TP5 Green IT : un tour, puis seulement au survol */
 }
 .sb-player-orbit__moon::after {
   content: "";
