@@ -165,6 +165,9 @@
 
 /* ---------- Modale ---------- */
 .sb-modal .modal-content {
+  /* Fond opaque : le verre laisserait voir le voile sombre et griserait la modale en mode clair */
+  background: var(--sb-surface);
+  backdrop-filter: none;
   border-radius: 32px;
   color: var(--sb-text);
   font-family: var(--sb-font-body);
@@ -198,3 +201,17 @@
   .sb-chip { transition: none; }
   .sb-chip:hover { transform: none; }
 }
+
+/* ---------- Réservation ---------- */
+.sb-event-notice { font-weight: 700; }
+.sb-event-notice:empty { display: none; }
+.sb-event-notice--error { color: var(--sb-danger); }
+.sb-event-notice--success {
+  padding: 10px 14px;
+  border-left: 3px solid var(--sb-cool);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sb-cool) 14%, transparent);
+}
+.sb-cal-item-spots { flex-shrink: 0; font-size: 13px; font-weight: 700; }
+.sb-modal .sb-auth-form .sb-segmented { justify-self: start; }
+.sb-modal .form-select option { background: var(--sb-surface); color: var(--sb-text); }

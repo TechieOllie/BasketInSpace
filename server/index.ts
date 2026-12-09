@@ -3,8 +3,11 @@ import express from "express";
 import { changePassword, deleteAccount, updateProfile } from "./account.js";
 import { listUsers, setUserRole } from "./admin.js";
 import { getSessionUser, loginAccount, registerAccount } from "./auth.js";
+import { getClubs } from "./clubs.js";
+import { createEvent, deleteEvent, listEvents, updateEvent } from "./events.js";
 import { requireAdmin, requireUser } from "./guards.js";
 import { prisma } from "./prisma.js";
+import { cancelReservation, createReservation } from "./reservations.js";
 import { sendResult } from "./respond.js";
 import { clearSessionCookie, readSession } from "./session.js";
 
@@ -71,6 +74,44 @@ app.get("/api/admin/users", async (request, response) => {
 app.patch("/api/admin/users", async (request, response) => {
   const admin = await requireAdmin(request, response);
   if (admin) await sendResult(response, await setUserRole(admin.id, request.body));
+});
+
+app.post("/api/admin/events", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await createEvent(request.body));
+});
+
+app.patch("/api/admin/events", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await updateEvent(request.body));
+});
+
+app.delete("/api/admin/events", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await deleteEvent(request.body));
+});
+
+// Calendrier, public : la session sert seulement à signaler les événements réservés.
+app.get("/api/events", async (request, response) => {
+  const session = await readSession(request);
+  await sendResult(response, await listEvents(session?.userId ?? null));
+});
+
+// Clubs, publics : la liste, ou un seul club avec ?id=
+app.get("/api/clubs", async (request, response) => {
+  const { searchParams } = new URL(request.url, "http://localhost");
+  await sendResult(response, await getClubs(searchParams.get("id")));
+});
+
+// Réservations de l'utilisateur connecté (US-18, US-19)
+app.post("/api/reservations", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await createReservation(user.id, request.body));
+});
+
+app.delete("/api/reservations", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await cancelReservation(user.id, request.body));
 });
 
 const server = app.listen(port, () => {

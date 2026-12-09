@@ -1,0 +1,226 @@
+// Événements du calendrier (US-15) et leur gestion par les admins (US-17, #54).
+// createEvent, updateEvent et deleteEvent sont appelées uniquement après requireAdmin.
+import type { ClubEvent, EventsData } from "../src/shared/events.js";
+import type { Prisma } from "../src/generated/prisma/client.js";
+import { isRecord, isUniqueConstraintError, readText } from "./auth.js";
+import { prisma } from "./prisma.js";
+import type { ApiResult } from "./respond.js";
+
+const MAX_CAPACITY = 100_000;
+const UTC_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/;
+
+interface EventInput {
+  type: "ENTRAINEMENT" | "MATCH";
+  title: string | null;
+  description: string | null;
+  start: Date;
+  end: Date;
+  capacity: number;
+  homeClubId: number;
+  awayClubId: number | null;
+  venue: { id: number } | { nom: string; planete: string; district: string };
+}
+
+export async function listEvents(userId: number | null): Promise<ApiResult> {
+  try {
+    const [rows, clubs, venues, mine] = await Promise.all([
+      prisma.evenement.findMany({
+        include: { lieu: true, _count: { select: { reservations: true } } },
+        orderBy: { debut: "asc" },
+      }),
+      prisma.club.findMany({ orderBy: { nom: "asc" } }),
+      prisma.lieu.findMany({ orderBy: { nom: "asc" } }),
+      userId === null
+        ? []
+        : prisma.reservation.findMany({ where: { userId }, select: { evenementId: true } }),
+    ]);
+    const reservedIds = new Set(mine.map((r) => r.evenementId));
+
+    const body: EventsData = {
+      events: rows.map((row): ClubEvent => ({
+        id: row.id,
+        type: row.type === "MATCH" ? "match" : "training",
+        title: row.titre,
+        start: row.debut.toISOString(),
+        end: row.fin.toISOString(),
+        venue: toPlace(row.lieu),
+        clubIds: row.clubInviteId === null ? [row.clubHoteId] : [row.clubHoteId, row.clubInviteId],
+        description: row.description,
+        capacity: row.capacite,
+        spotsLeft: Math.max(0, row.capacite - row._count.reservations),
+        reserved: reservedIds.has(row.id),
+      })),
+      clubs: clubs.map(toPlace),
+      venues: venues.map(toPlace),
+    };
+    return { status: 200, body };
+  } catch (error: unknown) {
+    console.error("Erreur lors de la lecture des événements :", error);
+    return { status: 500, body: { error: "Impossible de lire les événements." } };
+  }
+}
+
+export async function createEvent(body: unknown): Promise<ApiResult> {
+  const input = parseEventInput(body);
+  if (typeof input === "string") return { status: 400, body: { error: input } };
+
+  try {
+    const created = await prisma.evenement.create({ data: await toEventData(input), select: { id: true } });
+    return { status: 201, body: { id: created.id } };
+  } catch (error: unknown) {
+    return saveError(error);
+  }
+}
+
+export async function updateEvent(body: unknown): Promise<ApiResult> {
+  const id = readEventId(body);
+  if (id === null) return { status: 400, body: { error: "Événement invalide." } };
+  const input = parseEventInput(body);
+  if (typeof input === "string") return { status: 400, body: { error: input } };
+
+  try {
+    const current = await prisma.evenement.findUnique({
+      where: { id },
+      select: { _count: { select: { reservations: true } } },
+    });
+    if (!current) return { status: 404, body: { error: "Événement introuvable." } };
+
+    const booked = current._count.reservations;
+    if (input.capacity < booked) {
+      return {
+        status: 409,
+        body: { error: `${booked} place(s) déjà réservée(s) : la capacité ne peut pas être inférieure.` },
+      };
+    }
+
+    const data = await toEventData(input);
+    await prisma.evenement.update({
+      where: { id },
+      data: input.awayClubId === null
+        // Un entraînement n'a ni adversaire ni score.
+        ? { ...data, clubInvite: { disconnect: true }, scoreHote: null, scoreInvite: null }
+        : data,
+    });
+    return { status: 200, body: { id } };
+  } catch (error: unknown) {
+    return saveError(error);
+  }
+}
+
+// Les réservations de l'événement sont supprimées en cascade (voir le schéma).
+export async function deleteEvent(body: unknown): Promise<ApiResult> {
+  const id = readEventId(body);
+  if (id === null) return { status: 400, body: { error: "Événement invalide." } };
+
+  try {
+    const { count } = await prisma.evenement.deleteMany({ where: { id } });
+    if (count === 0) return { status: 404, body: { error: "Événement introuvable." } };
+    return { status: 200, body: {} };
+  } catch (error: unknown) {
+    console.error("Erreur lors de la suppression de l'événement :", error);
+    return { status: 500, body: { error: "Impossible de supprimer l'événement." } };
+  }
+}
+
+export function readEventId(body: unknown): number | null {
+  return isRecord(body) ? readId(body.id) : null;
+}
+
+function readId(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+// Renvoie les données validées, ou le message d'erreur à afficher.
+function parseEventInput(body: unknown): EventInput | string {
+  if (!isRecord(body)) return "Les informations de l'événement sont invalides.";
+
+  if (body.type !== "training" && body.type !== "match") return "Choisissez entraînement ou match.";
+  const isMatch = body.type === "match";
+
+  const title = readText(body.title);
+  if (!title && !isMatch) return "Le titre est obligatoire.";
+  if (title && title.length > 100) return "Le titre ne doit pas dépasser 100 caractères.";
+  const description = readText(body.description);
+  if (description && description.length > 1000) return "La description ne doit pas dépasser 1000 caractères.";
+
+  const start = readDate(body.start);
+  const end = readDate(body.end);
+  if (!start || !end) return "Les dates de début et de fin sont obligatoires.";
+  if (end <= start) return "La fin doit être après le début.";
+
+  const { capacity } = body;
+  if (typeof capacity !== "number" || !Number.isInteger(capacity) || capacity < 1 || capacity > MAX_CAPACITY) {
+    return `La capacité doit être comprise entre 1 et ${MAX_CAPACITY}.`;
+  }
+
+  const clubIds = Array.isArray(body.clubIds) ? body.clubIds.map(readId) : [];
+  const [homeClubId, awayClubId = null] = clubIds;
+  if (!homeClubId || clubIds.length !== (isMatch ? 2 : 1) || clubIds.includes(null)) {
+    return isMatch ? "Un match oppose deux équipes." : "Un entraînement concerne une seule équipe.";
+  }
+  if (homeClubId === awayClubId) return "Un match oppose deux équipes différentes.";
+
+  const venue = readVenue(body);
+  if (!venue) return "Choisissez un lieu, ou donnez le nom, la planète et le district du nouveau.";
+
+  return {
+    type: isMatch ? "MATCH" : "ENTRAINEMENT",
+    title, description, start, end, capacity, homeClubId, awayClubId, venue,
+  };
+}
+
+// Un lieu existant (venueId) ou un nouveau (newVenue), créé avec l'événement.
+function readVenue(body: Record<string, unknown>): EventInput["venue"] | null {
+  const id = readId(body.venueId);
+  if (id !== null) return { id };
+  if (!isRecord(body.newVenue)) return null;
+
+  const nom = readText(body.newVenue.name);
+  const planete = readText(body.newVenue.planet);
+  const district = readText(body.newVenue.district);
+  if (!nom || !planete || !district || [nom, planete, district].some((t) => t.length > 100)) return null;
+  return { nom, planete, district };
+}
+
+// Le fuseau (Z) est exigé : sans lui, la date dépendrait de l'heure du serveur.
+function readDate(value: unknown): Date | null {
+  if (typeof value !== "string" || !UTC_DATE.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+async function toEventData(input: EventInput) {
+  return {
+    type: input.type,
+    titre: input.title ?? await matchTitle(input),
+    description: input.description,
+    debut: input.start,
+    fin: input.end,
+    capacite: input.capacity,
+    clubHote: { connect: { id: input.homeClubId } },
+    ...(input.awayClubId === null ? {} : { clubInvite: { connect: { id: input.awayClubId } } }),
+    lieu: "id" in input.venue ? { connect: input.venue } : { create: input.venue },
+  } satisfies Prisma.EvenementCreateInput;
+}
+
+async function matchTitle({ homeClubId, awayClubId }: EventInput): Promise<string> {
+  const clubs = await prisma.club.findMany({ where: { id: { in: [homeClubId, awayClubId ?? homeClubId] } } });
+  const nameOf = (id: number | null) => clubs.find((club) => club.id === id)?.nom ?? "?";
+  return `${nameOf(homeClubId)} vs ${nameOf(awayClubId)}`;
+}
+
+function toPlace(row: { id: number; nom: string; planete: string; district: string }) {
+  return { id: row.id, name: row.nom, planet: row.planete, district: row.district };
+}
+
+function saveError(error: unknown): ApiResult {
+  // Le nom d'un lieu est le seul champ unique.
+  if (isUniqueConstraintError(error)) {
+    return { status: 409, body: { error: "Un lieu porte déjà ce nom : choisissez-le dans la liste." } };
+  }
+  if (isRecord(error) && error.code === "P2025") {
+    return { status: 400, body: { error: "Le club, le lieu ou l'événement n'existe plus." } };
+  }
+  console.error("Erreur lors de l'enregistrement de l'événement :", error);
+  return { status: 500, body: { error: "Impossible d'enregistrer l'événement." } };
+}

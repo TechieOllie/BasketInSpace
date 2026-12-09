@@ -2,9 +2,10 @@
 // ciel étoilé, Navbar, contenu, Footer.
 import { useCallback, useMemo, useState } from "react";
 import StarSky from "../shared/StarSky";
-import { CLUBS, EVENTS, EVENT_TYPES } from "../shared/events";
+import { EVENT_TYPES } from "../shared/events";
 import type { ClubEvent, EventType } from "../shared/events";
-import type { User } from "../shared/types";
+import { isAdmin, type User } from "../shared/types";
+import { useEvents } from "../shared/useEvents";
 import {
   addDays,
   addMonths,
@@ -21,6 +22,7 @@ import Footer from "./Footer";
 import MonthGrid from "./MonthGrid";
 import WeekGrid from "./WeekGrid";
 import EventList from "./EventList";
+import EventFormModal from "./EventFormModal";
 import EventModal from "./EventModal";
 import "./CalendarPage.css";
 
@@ -40,18 +42,30 @@ export default function CalendarPage({
   /** Une date de la période affichée : le mois ou la semaine qui la contient. */
   const [anchor, setAnchor] = useState(today);
   const [activeTypes, setActiveTypes] = useState<EventType[]>(ALL_TYPES);
-  const [clubId, setClubId] = useState("");
-  const [selected, setSelected] = useState<ClubEvent | null>(null);
-  const closeModal = useCallback(() => setSelected(null), []);
+  const [clubId, setClubId] = useState<number | null>(null);
+  const { data, error, reload } = useEvents();
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  /** Formulaire admin : "new", l'événement à modifier, ou fermé. */
+  const [editing, setEditing] = useState<ClubEvent | "new" | null>(null);
+  const closeModal = useCallback(() => setSelectedId(null), []);
+  const closeForm = useCallback(() => setEditing(null), []);
+  const setSelected = (event: ClubEvent) => setSelectedId(event.id);
+  const selected = data?.events.find((event) => event.id === selectedId);
+
+  const onSaved = async (id: number) => {
+    await reload();
+    setEditing(null);
+    setSelectedId(id);
+  };
 
   const eventsByDay = useMemo(
     () =>
       groupByDay(
-        EVENTS.filter(
-          (e) => activeTypes.includes(e.type) && (clubId === "" || e.clubIds.includes(clubId)),
+        (data?.events ?? []).filter(
+          (e) => activeTypes.includes(e.type) && (clubId === null || e.clubIds.includes(clubId)),
         ),
       ),
-    [activeTypes, clubId],
+    [data, activeTypes, clubId],
   );
 
   // Pour la liste mobile : seulement les jours de la période affichée.
@@ -88,6 +102,11 @@ export default function CalendarPage({
             Entraînements et matchs à venir dans tout le système. Cliquez sur un événement pour voir
             ses détails et réserver votre place.
           </p>
+          {data && isAdmin(user) ? (
+            <button type="button" className="btn btn-primary rounded-pill px-4 mt-4 sb-raised" onClick={() => setEditing("new")}>
+              Ajouter un événement
+            </button>
+          ) : null}
         </header>
 
         <div className="sb-glass sb-cal-panel border p-3 p-md-4">
@@ -152,18 +171,21 @@ export default function CalendarPage({
 
             <select
               className="form-select rounded-pill sb-cal-select"
-              value={clubId}
-              onChange={(e) => setClubId(e.target.value)}
+              value={clubId ?? ""}
+              onChange={(e) => setClubId(e.target.value === "" ? null : Number(e.target.value))}
               aria-label="Filtrer par club"
             >
               <option value="">Tous les clubs</option>
-              {CLUBS.map((club) => (
+              {(data?.clubs ?? []).map((club) => (
                 <option key={club.id} value={club.id}>
                   {club.name} ({club.planet})
                 </option>
               ))}
             </select>
           </div>
+
+          {error ? <p className="sb-event-notice sb-event-notice--error" role="alert">{error}</p> : null}
+          {!data && !error ? <p className="text-body-secondary">Chargement des événements...</p> : null}
 
           <div className="d-none d-lg-block">
             {view === "month" ? (
@@ -186,7 +208,27 @@ export default function CalendarPage({
 
       <Footer />
 
-      {selected && <EventModal event={selected} user={user} onClose={closeModal} />}
+      {selected && data && !editing ? (
+        <EventModal
+          key={selected.id}
+          event={selected}
+          clubs={data.clubs}
+          user={user}
+          onClose={closeModal}
+          onChanged={reload}
+          onEdit={setEditing}
+        />
+      ) : null}
+      {editing && data ? (
+        <EventFormModal
+          event={editing === "new" ? null : editing}
+          defaultDay={anchor}
+          clubs={data.clubs}
+          venues={data.venues}
+          onClose={closeForm}
+          onSaved={onSaved}
+        />
+      ) : null}
     </div>
   );
 }

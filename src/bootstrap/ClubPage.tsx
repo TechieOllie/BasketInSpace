@@ -1,0 +1,107 @@
+// Page d'un club : membres, prochains matchs et derniers résultats (US-22, US-23, US-24, #16).
+import type { ReactNode } from "react";
+import { Link, useParams } from "react-router-dom";
+import StarSky from "../shared/StarSky";
+import { formatLongDate, formatTime, toLocalDateTime } from "../shared/calendarUtils";
+import type { ClubDetail, ClubMatch } from "../shared/clubs";
+import type { User } from "../shared/types";
+import { useApi } from "../shared/useApi";
+import ClubLogo from "./ClubLogo";
+import Footer from "./Footer";
+import Navbar from "./Navbar";
+import "./ClubsPage.css";
+
+export default function ClubPage({ user = null, onLogout }: { user?: User | null; onLogout?: () => void }) {
+  const { id = "" } = useParams();
+  const { data, error } = useApi<{ club: ClubDetail }>(
+    `/api/clubs?id=${encodeURIComponent(id)}`,
+    "Impossible de charger le club. Rechargez la page.",
+  );
+  const club = data?.club;
+
+  return (
+    <div className="sb-page">
+      <StarSky />
+      <Navbar user={user} onLogout={onLogout} />
+      <main className="container py-5 sb-clubs-main">
+        <Link className="sb-club-back" to="/clubs">← Tous les clubs</Link>
+
+        {error ? (
+          <p className="sb-clubs-error" role="alert">{error}</p>
+        ) : !club ? (
+          <p className="text-body-secondary">Chargement du club...</p>
+        ) : (
+          <>
+            <header className="sb-club-head mb-4 mb-lg-5">
+              <ClubLogo name={club.name} logoUrl={club.logoUrl} size={104} />
+              <div className="sb-club-head__text">
+                <h1 className="sb-display sb-title sb-title-3d sb-club-title mb-2">{club.name}</h1>
+                <p className="fs-5 text-body-secondary m-0">{club.planet}, district {club.district}</p>
+                {club.description ? <p className="mt-2 mb-0">{club.description}</p> : null}
+              </div>
+            </header>
+
+            <div className="sb-club-layout">
+              <div className="d-grid gap-4">
+                <Panel id="prochains-matchs" title="Prochains matchs">
+                  <MatchList matches={club.upcoming} emptyText="Aucun match prévu pour le moment." />
+                </Panel>
+                <Panel id="resultats" title="Derniers résultats">
+                  <MatchList matches={club.results} emptyText="Aucun résultat pour le moment." />
+                </Panel>
+              </div>
+
+              <Panel id="membres" title={`Membres (${club.members.length})`}>
+                {club.members.length === 0 ? (
+                  <p className="text-body-secondary m-0">Ce club n'a pas encore de membres.</p>
+                ) : (
+                  <ul className="sb-club-rows">
+                    {club.members.map((member) => (
+                      <li key={member.pseudo} className="sb-club-member">
+                        <span className="fw-bold">{member.pseudo}</span>
+                        <span className="text-body-secondary">{member.position ?? "Sans poste"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            </div>
+          </>
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section className="sb-glass border sb-club-panel" aria-labelledby={id}>
+      <h2 id={id} className="sb-display fs-5 mb-3">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function MatchList({ matches, emptyText }: { matches: ClubMatch[]; emptyText: string }) {
+  if (matches.length === 0) return <p className="text-body-secondary m-0">{emptyText}</p>;
+
+  return (
+    <ul className="sb-club-rows">
+      {matches.map((match) => {
+        const start = toLocalDateTime(new Date(match.start));
+        return (
+          <li key={match.id} className="sb-club-match">
+            <span className="sb-club-match__text">
+              <span className="fw-bold">{match.home} vs {match.away ?? "adversaire retiré"}</span>
+              <span className="small text-body-secondary">
+                {formatLongDate(start.slice(0, 10))} {start.slice(0, 4)}, {formatTime(start)} · {match.venue} ({match.planet})
+              </span>
+            </span>
+            {match.score ? <span className="sb-display sb-club-score">{match.score[0]} – {match.score[1]}</span> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

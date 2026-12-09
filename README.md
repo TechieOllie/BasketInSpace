@@ -7,11 +7,13 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | Page                    | URL                          | État                                                           |
 | ----------------------- | ---------------------------- | -------------------------------------------------------------- |
 | Accueil                 | `/`                          | Terminée                                                       |
-| Calendrier              | `/calendrier`                | Données fictives d'octobre et novembre 2026                    |
+| Calendrier              | `/calendrier`                | Reliée à la base ; les admins y gèrent les événements          |
+| Réservations            | `/reservation`               | Mes réservations et événements à réserver                      |
+| Clubs                   | `/clubs`, `/clubs/:id`       | Liste, membres (pseudo et poste), prochains matchs, résultats  |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
 | Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
 
-Les autres liens du menu (`/clubs`, `/scores`) mènent pour l'instant à la page d'accueil.
+Le lien `/scores` du menu mène pour l'instant à la page d'accueil.
 
 Les documents de chaque sprint (Product Backlog, Sprint Backlog, cahier de tests, compte rendu de rétrospective) sont dans [`docs/`](docs/).
 
@@ -51,6 +53,7 @@ npm ci
 # 4. Créer la base de données locale (voir « Base de données » plus bas)
 cp .env.example .env
 npm run db:migrate
+npm run db:seed   # clubs, lieux et événements de démonstration
 
 # 5. Lancer l'API (dans un premier terminal) : http://localhost:3001
 npm run dev:api
@@ -74,6 +77,7 @@ Autres scripts :
 | `npm run lint`       | Lance ESLint                                                                    |
 | `npm run db:migrate` | Applique les migrations à la base locale (et en crée une si le schéma a changé) |
 | `npm run db:reset`   | Vide la base locale et rejoue toutes les migrations                             |
+| `npm run db:seed`    | Ajoute les clubs, lieux et événements de démonstration (sans doublon)           |
 | `npm run db:studio`  | Ouvre Prisma Studio sur la base locale pour voir et modifier les données        |
 | `npm run user:role -- <pseudo> [ADMIN\|USER]` | Donne (ou retire) le rôle administrateur à un compte          |
 
@@ -83,7 +87,7 @@ Les polices (Unbounded, Manrope) sont chargées depuis Google Fonts : il faut un
 
 ## Base de données
 
-La base est gérée avec [Prisma 7](https://www.prisma.io/docs) et SQLite : pas de serveur à installer, la base est un simple fichier `prisma/dev.db`. Le schéma est dans `prisma/schema.prisma` (8 tables : `User`, `Club`, `Evenement`, `Reservation`, `Categorie`, `Article`, `Commande`, `LigneCommande`).
+La base est gérée avec [Prisma 7](https://www.prisma.io/docs) et SQLite : pas de serveur à installer, la base est un simple fichier `prisma/dev.db`. Le schéma est dans `prisma/schema.prisma` (9 tables : `User`, `Club`, `Lieu`, `Evenement`, `Reservation`, `Categorie`, `Article`, `Commande`, `LigneCommande`).
 
 Initialiser la base après un clone :
 
@@ -128,12 +132,19 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `DELETE /api/account`     | Connecté : supprime le compte après vérification du mot de passe (`motDePasse`)                         |
 | `GET /api/admin/users`    | Admin : liste les comptes                                                                               |
 | `PATCH /api/admin/users`  | Admin : change le rôle d'un compte (`{ "id": 2, "role": "ADMIN" }`)                                     |
+| `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux                          |
+| `GET /api/clubs`          | Public : liste des clubs, ou un club avec ses membres et ses matchs (`?id=1`)                           |
+| `POST /api/reservations`  | Connecté : réserve un événement à venir (`{ "id": 3 }`), refusé s'il est complet                        |
+| `DELETE /api/reservations` | Connecté : annule sa réservation (`{ "id": 3 }`)                                                       |
+| `POST /api/admin/events`  | Admin : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`)                    |
+| `PATCH /api/admin/events` | Admin : modifie un événement (mêmes champs, plus `id`)                                                  |
+| `DELETE /api/admin/events` | Admin : supprime un événement et ses réservations (`{ "id": 3 }`)                                      |
 
 La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSite=Lax` et, en production, `Secure`. JavaScript ne peut pas lire le jeton et il n'est pas stocké dans `localStorage` ni dans la base. La base conserve normalement le compte et son hash de mot de passe ; elle ne sert pas d'écran d'administration.
 
 Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
 
-Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et créez la fonction Vercel correspondante dans `api/`.
+Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et ajoutez-la aussi côté Vercel dans `api/`. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`.
 
 ### Rôles (US-10)
 
@@ -165,7 +176,7 @@ L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. 
 Pour activer l'inscription sur le site déployé :
 
 1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
-2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec `20261201210521_commande_anonymisee`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec `20261201210521_commande_anonymisee`, puis `20261203220000_lieux_et_details_evenement`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
 3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
 4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
 5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
@@ -185,11 +196,16 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   auth.ts               Logique partagée d'inscription et de connexion
   account.ts            Modification, mot de passe et suppression du compte (US-29)
   admin.ts              Actions d'administration (US-10)
+  events.ts             Lecture et gestion des événements (US-15, US-17)
+  clubs.ts              Clubs, membres publics et matchs (US-22 à US-24)
+  reservations.ts       Réserver et annuler (US-18, US-19)
+  dispatch.ts           Choisit l'action d'une fonction Vercel qui gère plusieurs adresses
   guards.ts             requireUser / requireAdmin : vérifient la session et le rôle
   respond.ts            Applique le cookie de session et envoie la réponse
   prisma.ts             Client Prisma partagé
 api/                    Fonctions Vercel (mêmes routes que server/index.ts)
 scripts/set-role.ts     Donne ou retire le rôle admin (npm run user:role)
+scripts/seed.ts         Données de démonstration (npm run db:seed)
 scripts/studio.ts       Lance Prisma Studio sur la base SQLite locale (npm run db:studio)
 tsconfig.server.json    Compilation de l'API dans dist-server/
 src/
@@ -199,7 +215,10 @@ src/
   bootstrap/            Les pages, avec les classes Bootstrap 5.3
     HomePage.tsx        Accueil : assemble Navbar, Hero, Rules, Tiles, Footer
     Navbar.tsx  Hero.tsx  Rules.tsx  Tiles.tsx  Footer.tsx
-    CalendarPage.tsx    Calendrier : MonthGrid, WeekGrid, EventList, EventChip, EventModal
+    CalendarPage.tsx    Calendrier : MonthGrid, WeekGrid, EventList, EventChip, EventModal, EventFormModal (admin)
+    ClubsPage.tsx ClubPage.tsx  Liste des clubs et page d'un club
+    ReservationPage.tsx Réservations (/reservation)
+    Modal.tsx           Cadre commun des modales
     ShopPage.tsx        Boutique (la liste SHOP_ITEMS est vide pour l'instant)
     AuthPage.tsx        Connexion et inscription, appelle /api/auth/...
     AccountPage.tsx     Mon compte (/compte) : profil, mot de passe, suppression
@@ -216,7 +235,10 @@ src/
     HeroArt.tsx         Illustration du hero (ballon-planète)
     Icons.tsx           Icônes SVG
     content.ts          Liens, règles, tuiles, pied de page (et leurs types)
-    events.ts           Événements fictifs du calendrier
+    events.ts           Types du calendrier, partagés avec l'API
+    clubs.ts            Types des clubs, partagés avec l'API
+    useApi.ts           Lit une adresse de l'API
+    useEvents.ts        Lit /api/events et convertit les dates en heure locale
     calendarUtils.ts    Calculs de dates du calendrier
     types.ts            Types partagés (`User`, `Role`) et `isAdmin`
     api.ts              callApi : appel JSON vers l'API avec message d'erreur

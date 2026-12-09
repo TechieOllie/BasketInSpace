@@ -14,6 +14,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
+    "db:seed": "tsx scripts/seed.ts",
     "db:studio": "tsx scripts/studio.ts",
     "user:role": "tsx scripts/set-role.ts"
   },

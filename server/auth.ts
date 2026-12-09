@@ -298,5 +298,8 @@ export function verifyPassword(password: string, storedPassword: string): boolea
 }
 
 export function isUniqueConstraintError(error: unknown): error is Prisma.PrismaClientKnownRequestError {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  // Turso en ligne ne transmet pas le code SQLite : Prisma renvoie alors une erreur
+  // générique (P2039) au lieu de P2002, et seul le message permet de la reconnaître.
+  return error.code === "P2002" || error.message.includes("UNIQUE constraint failed");
 }

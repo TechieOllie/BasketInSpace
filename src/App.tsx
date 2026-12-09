@@ -3,9 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "./bootstrap/HomePage";
 import CalendarPage from "./bootstrap/CalendarPage";
 import AuthPage from "./bootstrap/AuthPage";
+import ClubPage from "./bootstrap/ClubPage";
+import ClubsPage from "./bootstrap/ClubsPage";
 import ShopPage from "./bootstrap/ShopPage";
 import AccountPage from "./bootstrap/AccountPage";
 import AdminPage from "./bootstrap/AdminPage";
+import ReservationPage from "./bootstrap/ReservationPage";
 import ScrollManager from "./ScrollManager";
 import { isAdmin, type User } from "./shared/types";
 
@@ -56,6 +59,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage user={user} onLogout={onLogout} />} />
         <Route path="/calendrier" element={<CalendarPage user={user} onLogout={onLogout} />} />
+        <Route path="/clubs" element={<ClubsPage user={user} onLogout={onLogout} />} />
+        <Route path="/clubs/:id" element={<ClubPage user={user} onLogout={onLogout} />} />
         <Route path="/boutique" element={<ShopPage user={user} onLogout={onLogout} />} />
         <Route path="/connexion" element={<AuthPage initialMode="login" user={user} />} />
         <Route path="/inscription" element={<AuthPage initialMode="register" user={user} />} />
@@ -64,6 +69,14 @@ export default function App() {
           element={
             !sessionChecked ? null
               : user ? <AccountPage user={user} onUserChange={setUser} onLogout={onLogout} />
+              : <Navigate to="/connexion" replace />
+          }
+        />
+        <Route
+          path="/reservation"
+          element={
+            !sessionChecked ? null
+              : user ? <ReservationPage user={user} onLogout={onLogout} />
               : <Navigate to="/connexion" replace />
           }
         />

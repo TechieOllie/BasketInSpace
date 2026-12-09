@@ -24,7 +24,7 @@ export default function EventChip({
         {detailed && ` – ${formatTime(event.end)}`}
       </span>
       <span className="sb-chip-title">{event.title}</span>
-      {detailed && <span className="sb-chip-place">{event.planet}</span>}
+      {detailed && <span className="sb-chip-place">{event.venue.planet}</span>}
     </button>
   );
 }
