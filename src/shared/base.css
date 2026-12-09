@@ -151,7 +151,7 @@
 
 /* ---------- Animations de l'illustration (HeroArt.tsx) ----------
    Green IT (TP5) : pas d'animation longue au chargement (RGESN 4.1). Seules la
-   flamme (~2,5 s) et les étoiles (~10 s) jouent brièvement puis s'arrêtent ;
+   flamme (~2,5 s) et les étoiles (3,2 s) jouent brièvement puis s'arrêtent ;
    l'orbite du vaisseau et la comète ne s'animent qu'au survol de l'illustration. */
 .sb-ship-orbit {
   transform-box: view-box;
@@ -159,7 +159,7 @@
 }
 .sb-comet { opacity: 0; }          /* cachée au repos */
 .sb-flame { animation: sb-flame 0.35s ease-in-out 7 alternate; }    /* finit opaque */
-.sb-tw { animation: sb-twinkle 3.2s ease-in-out 3 alternate; }       /* finit allumée */
+.sb-tw { animation: sb-twinkle 3.2s ease-in-out 1 alternate; }       /* 3,2 s (< 4 s, RGESN 4.1), finit allumée */
 .sb-tw--2 { animation-delay: -1.1s; }
 .sb-tw--3 { animation-delay: -2.3s; }
 .sb-tw--4 { animation-delay: -0.6s; }

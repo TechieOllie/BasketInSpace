@@ -41,8 +41,10 @@ model User {
   prenom         String
   pseudo         String  @unique
   email          String  @unique
-  telephone      String
-  anneeNaissance Int
+  // Facultatifs (TP5 Green IT, RGESN 1.6) : aucune fonctionnalité ne les utilise,
+  // on ne les exige plus. Les valeurs déjà saisies sont conservées.
+  telephone      String?
+  anneeNaissance Int?
   planete        String
   district       String
   motDePasse     String
