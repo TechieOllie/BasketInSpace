@@ -21,10 +21,49 @@ interface EventInput {
   venue: { id: number } | { nom: string; planete: string; district: string };
 }
 
-export async function listEvents(userId: number | null): Promise<ApiResult> {
+/** Une grille de mois couvre 42 jours : au-delà, la demande ne correspond à aucun écran. */
+const MAX_RANGE_DAYS = 62;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Événements demandés (TP5 Green IT) : le serveur ne renvoie que ce que l'écran affiche.
+ * - range : la période visible du calendrier (?from=…&to=…, en ISO UTC) ;
+ * - reservation : les événements à venir et les réservations passées de l'utilisateur ;
+ * - all : sans paramètre, tout (compatibilité).
+ */
+export type EventsFilter =
+  | { kind: "all" }
+  | { kind: "range"; from: Date; to: Date }
+  | { kind: "reservation" };
+
+export function readEventsFilter(searchParams: URLSearchParams): EventsFilter | string {
+  if (searchParams.get("scope") === "reservation") return { kind: "reservation" };
+  const from = searchParams.get("from");
+  const to = searchParams.get("to");
+  if (from === null && to === null) return { kind: "all" };
+  if (from === null || to === null || !UTC_DATE.test(from) || !UTC_DATE.test(to)) {
+    return "Période invalide : from et to sont attendus au format ISO UTC.";
+  }
+  const range = { kind: "range" as const, from: new Date(from), to: new Date(to) };
+  const span = range.to.getTime() - range.from.getTime();
+  if (span <= 0 || span > MAX_RANGE_DAYS * DAY_MS) return "Période invalide.";
+  return range;
+}
+
+function toWhere(filter: EventsFilter, userId: number | null): Prisma.EvenementWhereInput {
+  if (filter.kind === "range") return { debut: { lt: filter.to }, fin: { gt: filter.from } };
+  if (filter.kind === "reservation") {
+    const upcoming = { debut: { gt: new Date() } };
+    return userId === null ? upcoming : { OR: [upcoming, { reservations: { some: { userId } } }] };
+  }
+  return {};
+}
+
+export async function listEvents(userId: number | null, filter: EventsFilter = { kind: "all" }): Promise<ApiResult> {
   try {
     const [rows, clubs, venues, mine] = await Promise.all([
       prisma.evenement.findMany({
+        where: toWhere(filter, userId),
         include: { lieu: true, _count: { select: { reservations: true } } },
         orderBy: { debut: "asc" },
       }),

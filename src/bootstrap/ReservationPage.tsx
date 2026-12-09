@@ -12,7 +12,8 @@ import Navbar from "./Navbar";
 import "./CalendarPage.css";
 
 export default function ReservationPage({ user, onLogout }: { user: User; onLogout?: () => void }) {
-  const { data, error, reload } = useEvents();
+  // À venir + mes réservations passées : pas tout l'historique du calendrier.
+  const { data, error, reload } = useEvents("?scope=reservation");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const closeModal = useCallback(() => setSelectedId(null), []);
   const select = (event: ClubEvent) => setSelectedId(event.id);

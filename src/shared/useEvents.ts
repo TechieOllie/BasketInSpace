@@ -3,13 +3,18 @@ import { callApi } from "./api";
 import { toLocalDateTime } from "./calendarUtils";
 import type { EventsData } from "./events";
 
-/** Événements, clubs et lieux lus par l'API, avec les dates en heure locale. */
-export function useEvents() {
+/**
+ * Événements, clubs et lieux lus par l'API, avec les dates en heure locale.
+ * `query` restreint la réponse à ce que l'écran affiche (TP5 Green IT) :
+ * "?from=…&to=…" pour une période du calendrier, "?scope=reservation" pour les réservations.
+ * Les données affichées restent visibles pendant le chargement de la période suivante.
+ */
+export function useEvents(query = "") {
   const [data, setData] = useState<EventsData | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    const result = await callApi<EventsData>("/api/events", "GET");
+    const result = await callApi<EventsData>(`/api/events${query}`, "GET");
     if (!result.ok) return { error: result.error ?? "Impossible de charger le calendrier. Rechargez la page." };
     return {
       data: {
@@ -21,7 +26,7 @@ export function useEvents() {
         })),
       },
     };
-  }, []);
+  }, [query]);
 
   const reload = useCallback(async () => {
     const result = await load();

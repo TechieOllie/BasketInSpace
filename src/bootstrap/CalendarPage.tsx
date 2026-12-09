@@ -11,6 +11,7 @@ import {
   addMonths,
   formatMonth,
   formatWeek,
+  fromDateKey,
   getMonthGrid,
   getWeekDays,
   groupByDay,
@@ -43,7 +44,14 @@ export default function CalendarPage({
   const [anchor, setAnchor] = useState(today);
   const [activeTypes, setActiveTypes] = useState<EventType[]>(ALL_TYPES);
   const [clubId, setClubId] = useState<number | null>(null);
-  const { data, error, reload } = useEvents();
+  // Seulement les jours de la grille affichée (42 en vue mois, 7 en vue semaine).
+  const periodQuery = useMemo(() => {
+    const days = view === "week" ? getWeekDays(anchor) : getMonthGrid(anchor);
+    const from = fromDateKey(days[0]).toISOString();
+    const to = fromDateKey(addDays(days[days.length - 1], 1)).toISOString();
+    return `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  }, [view, anchor]);
+  const { data, error, reload } = useEvents(periodQuery);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   /** Formulaire admin : "new", l'événement à modifier, ou fermé. */
   const [editing, setEditing] = useState<ClubEvent | "new" | null>(null);
