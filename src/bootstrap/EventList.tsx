@@ -29,7 +29,7 @@ export default function EventList({
                   className={`sb-cal-item sb-ev--${event.type}`}
                   onClick={() => onSelect(event)}
                 >
-                  <span className="sb-cal-item-time">
+                  <span className="sb-cal-item-time d-flex flex-column fw-bold">
                     {formatTime(event.start)}
                     <small>{formatTime(event.end)}</small>
                   </span>

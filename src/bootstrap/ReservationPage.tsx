@@ -29,7 +29,7 @@ export default function ReservationPage({ user, onLogout }: { user: User; onLogo
   }, [data]);
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
       <main className="container py-5">

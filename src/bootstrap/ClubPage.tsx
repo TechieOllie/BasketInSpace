@@ -20,11 +20,11 @@ export default function ClubPage({ user = null, onLogout }: { user?: User | null
   const club = data?.club;
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
       <main className="container py-5 sb-clubs-main">
-        <Link className="sb-club-back" to="/clubs">← Tous les clubs</Link>
+        <Link className="sb-club-back d-inline-block mb-4 fw-bold" to="/clubs">← Tous les clubs</Link>
 
         {error ? (
           <p className="sb-clubs-error" role="alert">{error}</p>
@@ -32,7 +32,7 @@ export default function ClubPage({ user = null, onLogout }: { user?: User | null
           <p className="text-body-secondary">Chargement du club...</p>
         ) : (
           <>
-            <header className="sb-club-head mb-4 mb-lg-5">
+            <header className="sb-club-head d-flex mb-4 mb-lg-5">
               <ClubLogo name={club.name} logoUrl={club.logoUrl} size={104} />
               <div className="sb-club-head__text">
                 <h1 className="sb-display sb-title sb-title-3d sb-club-title mb-2">{club.name}</h1>
@@ -55,9 +55,9 @@ export default function ClubPage({ user = null, onLogout }: { user?: User | null
                 {club.members.length === 0 ? (
                   <p className="text-body-secondary m-0">Ce club n'a pas encore de membres.</p>
                 ) : (
-                  <ul className="sb-club-rows">
+                  <ul className="sb-club-rows list-unstyled m-0">
                     {club.members.map((member) => (
-                      <li key={member.pseudo} className="sb-club-member">
+                      <li key={member.pseudo} className="sb-club-member d-flex align-items-center justify-content-between gap-3">
                         <span className="fw-bold">{member.pseudo}</span>
                         <span className="text-body-secondary">{member.position ?? "Sans poste"}</span>
                       </li>
@@ -87,18 +87,18 @@ function MatchList({ matches, emptyText }: { matches: ClubMatch[]; emptyText: st
   if (matches.length === 0) return <p className="text-body-secondary m-0">{emptyText}</p>;
 
   return (
-    <ul className="sb-club-rows">
+    <ul className="sb-club-rows list-unstyled m-0">
       {matches.map((match) => {
         const start = toLocalDateTime(new Date(match.start));
         return (
-          <li key={match.id} className="sb-club-match">
-            <span className="sb-club-match__text">
+          <li key={match.id} className="sb-club-match d-flex align-items-center justify-content-between gap-3">
+            <span className="sb-club-match__text d-flex flex-column">
               <span className="fw-bold">{match.home} vs {match.away ?? "adversaire retiré"}</span>
               <span className="small text-body-secondary">
                 {formatLongDate(start.slice(0, 10))} {start.slice(0, 4)}, {formatTime(start)} · {match.venue} ({match.planet})
               </span>
             </span>
-            {match.score ? <span className="sb-display sb-club-score">{match.score[0]} – {match.score[1]}</span> : null}
+            {match.score ? <span className="sb-display sb-club-score flex-shrink-0 fw-bold">{match.score[0]} – {match.score[1]}</span> : null}
           </li>
         );
       })}

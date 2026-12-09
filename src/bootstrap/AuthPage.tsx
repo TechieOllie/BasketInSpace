@@ -84,7 +84,7 @@ export default function AuthPage({
   }
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar />
       <main className="container sb-auth-main py-5">
@@ -109,7 +109,7 @@ export default function AuthPage({
             </NavLink>
           </div>
 
-          <form className="sb-auth-form" onSubmit={handleSubmit}>
+          <form className="sb-auth-form d-grid gap-3" onSubmit={handleSubmit}>
             {initialMode === "register" ? (
               <>
                 <div className="sb-auth-row">

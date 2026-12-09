@@ -91,7 +91,7 @@ export default function CalendarPage({
   };
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
 
@@ -134,7 +134,7 @@ export default function CalendarPage({
               </button>
             </div>
 
-            <div className="sb-segmented border" role="group" aria-label="Vue">
+            <div className="sb-segmented d-inline-flex border" role="group" aria-label="Vue">
               {(["month", "week"] as const).map((v) => (
                 <button
                   key={v}
@@ -158,7 +158,7 @@ export default function CalendarPage({
                   <button
                     key={type}
                     type="button"
-                    className={`sb-filter sb-ev--${type} ${on ? "active" : ""}`}
+                    className={`sb-filter d-inline-flex align-items-center gap-2 sb-ev--${type} ${on ? "active" : ""}`}
                     aria-pressed={on}
                     onClick={() => toggleType(type)}
                   >

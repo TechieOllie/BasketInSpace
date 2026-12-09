@@ -75,7 +75,6 @@
 /* Contrôle segmenté (Mois / Semaine du calendrier, rôle dans l'administration) :
    mêmes pastilles que la navbar */
 .sb-segmented {
-  display: inline-flex;
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
