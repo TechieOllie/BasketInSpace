@@ -43,7 +43,7 @@ export default function AuthPage({
           pseudo: formData.get("pseudo"),
           email: formData.get("email"),
           telephone: formData.get("telephone"),
-          anneeNaissance: Number(formData.get("anneeNaissance")),
+          anneeNaissance: formData.get("anneeNaissance") ? Number(formData.get("anneeNaissance")) : null,
           planete: formData.get("planete"),
           district: formData.get("district"),
           motDePasse: formData.get("password"),
@@ -129,15 +129,14 @@ export default function AuthPage({
             {initialMode === "register" ? (
               <>
                 <div className="sb-auth-row">
-                  <Field label="Téléphone" name="telephone" type="tel" autoComplete="tel" required />
+                  <Field label="Téléphone (facultatif)" name="telephone" type="tel" autoComplete="tel" />
                   <Field
-                    label="Année de naissance"
+                    label="Année de naissance (facultatif)"
                     name="anneeNaissance"
                     type="number"
                     min={1900}
                     max={new Date().getFullYear()}
                     autoComplete="bday-year"
-                    required
                   />
                 </div>
                 <div className="sb-auth-row">

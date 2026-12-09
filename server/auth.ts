@@ -23,8 +23,8 @@ export interface AuthUser {
   prenom: string;
   pseudo: string;
   email: string;
-  telephone?: string;
-  anneeNaissance?: number;
+  telephone?: string | null;
+  anneeNaissance?: number | null;
   planete?: string;
   district?: string;
   role?: Role;
@@ -35,8 +35,9 @@ export interface ProfileInput {
   prenom: string;
   pseudo: string;
   email: string;
-  telephone: string;
-  anneeNaissance: number;
+  /** Facultatifs (TP5 Green IT, RGESN 1.6) : null si non renseignés. */
+  telephone: string | null;
+  anneeNaissance: number | null;
   planete: string;
   district: string;
 }
@@ -187,17 +188,18 @@ export function parseProfileInput(body: unknown): ProfileInput | null {
   const telephone = readText(body.telephone);
   const planete = readText(body.planete);
   const district = readText(body.district);
-  const anneeNaissance = readYear(body.anneeNaissance);
+  // Champs facultatifs : absents ou vides → null ; une année saisie doit rester valide.
+  const yearGiven = body.anneeNaissance !== undefined && body.anneeNaissance !== null && body.anneeNaissance !== "";
+  const anneeNaissance = yearGiven ? readYear(body.anneeNaissance) : null;
 
   if (
     !nom ||
     !prenom ||
     !pseudo ||
     !email ||
-    !telephone ||
     !planete ||
     !district ||
-    anneeNaissance === null ||
+    (yearGiven && anneeNaissance === null) ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     pseudo.length < 3 ||
     pseudo.length > 30

@@ -7,8 +7,8 @@ export interface User {
   nom: string;
   prenom: string;
   email: string;
-  telephone: string;
-  anneeNaissance: number;
+  telephone: string | null;
+  anneeNaissance: number | null;
   planete: string;
   district: string;
   role: Role;

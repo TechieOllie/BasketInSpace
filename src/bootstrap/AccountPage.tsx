@@ -103,7 +103,7 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
       pseudo: formData.get("pseudo"),
       email: formData.get("email"),
       telephone: formData.get("telephone"),
-      anneeNaissance: Number(formData.get("anneeNaissance")),
+      anneeNaissance: formData.get("anneeNaissance") ? Number(formData.get("anneeNaissance")) : null,
       planete: formData.get("planete"),
       district: formData.get("district"),
     };
@@ -133,17 +133,16 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
           <Field idPrefix="account" label="Adresse e-mail" name="email" type="email" autoComplete="email" defaultValue={user.email} required />
         </div>
         <div className="sb-auth-row">
-          <Field idPrefix="account" label="Téléphone" name="telephone" type="tel" autoComplete="tel" defaultValue={user.telephone} required />
+          <Field idPrefix="account" label="Téléphone (facultatif)" name="telephone" type="tel" autoComplete="tel" defaultValue={user.telephone ?? ""} />
           <Field
             idPrefix="account"
-            label="Année de naissance"
+            label="Année de naissance (facultatif)"
             name="anneeNaissance"
             type="number"
             min={1900}
             max={new Date().getFullYear()}
             autoComplete="bday-year"
-            defaultValue={user.anneeNaissance}
-            required
+            defaultValue={user.anneeNaissance ?? ""}
           />
         </div>
         <div className="sb-auth-row">
