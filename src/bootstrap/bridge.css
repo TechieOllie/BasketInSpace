@@ -1,5 +1,5 @@
 /* BasketInSpace · pont entre les tokens et Bootstrap 5.3.
-   À importer après bootstrap.min.css, shared/tokens.css et shared/base.css. */
+   À importer après shared/bootstrap-lite.scss, shared/tokens.css et shared/base.css. */
 
 /* Les variables de Bootstrap pointent vers les tokens, dans les deux thèmes */
 :root,
@@ -75,7 +75,6 @@
 /* Contrôle segmenté (Mois / Semaine du calendrier, rôle dans l'administration) :
    mêmes pastilles que la navbar */
 .sb-segmented {
-  display: inline-flex;
   gap: 2px;
   padding: 4px;
   border-radius: 999px;

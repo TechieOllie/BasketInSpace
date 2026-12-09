@@ -1,14 +1,19 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "./bootstrap/HomePage";
-import CalendarPage from "./bootstrap/CalendarPage";
-import AuthPage from "./bootstrap/AuthPage";
-import ClubPage from "./bootstrap/ClubPage";
-import ClubsPage from "./bootstrap/ClubsPage";
-import ShopPage from "./bootstrap/ShopPage";
-import AccountPage from "./bootstrap/AccountPage";
-import AdminPage from "./bootstrap/AdminPage";
-import ReservationPage from "./bootstrap/ReservationPage";
+
+// TP5 Green IT : l'accueil (point d'entrée) est dans le bundle principal ; les autres
+// pages sont dans un seul fichier séparé (bootstrap/pages.ts), téléchargé à la première
+// visite de l'une d'elles. Un visiteur de l'accueil ne charge pas leur code.
+const loadPages = () => import("./bootstrap/pages");
+const CalendarPage = lazy(() => loadPages().then((m) => ({ default: m.CalendarPage })));
+const AuthPage = lazy(() => loadPages().then((m) => ({ default: m.AuthPage })));
+const ClubPage = lazy(() => loadPages().then((m) => ({ default: m.ClubPage })));
+const ClubsPage = lazy(() => loadPages().then((m) => ({ default: m.ClubsPage })));
+const ShopPage = lazy(() => loadPages().then((m) => ({ default: m.ShopPage })));
+const AccountPage = lazy(() => loadPages().then((m) => ({ default: m.AccountPage })));
+const AdminPage = lazy(() => loadPages().then((m) => ({ default: m.AdminPage })));
+const ReservationPage = lazy(() => loadPages().then((m) => ({ default: m.ReservationPage })));
 import ScrollManager from "./ScrollManager";
 import { isAdmin, type User } from "./shared/types";
 
@@ -56,40 +61,42 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollManager />
-      <Routes>
-        <Route path="/" element={<HomePage user={user} onLogout={onLogout} />} />
-        <Route path="/calendrier" element={<CalendarPage user={user} onLogout={onLogout} />} />
-        <Route path="/clubs" element={<ClubsPage user={user} onLogout={onLogout} />} />
-        <Route path="/clubs/:id" element={<ClubPage user={user} onLogout={onLogout} />} />
-        <Route path="/boutique" element={<ShopPage user={user} onLogout={onLogout} />} />
-        <Route path="/connexion" element={<AuthPage initialMode="login" user={user} />} />
-        <Route path="/inscription" element={<AuthPage initialMode="register" user={user} />} />
-        <Route
-          path="/compte"
-          element={
-            !sessionChecked ? null
-              : user ? <AccountPage user={user} onUserChange={setUser} onLogout={onLogout} />
-              : <Navigate to="/connexion" replace />
-          }
-        />
-        <Route
-          path="/reservation"
-          element={
-            !sessionChecked ? null
-              : user ? <ReservationPage user={user} onLogout={onLogout} />
-              : <Navigate to="/connexion" replace />
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            !sessionChecked ? null
-              : user && isAdmin(user) ? <AdminPage user={user} onLogout={onLogout} />
-              : <Navigate to={user ? "/" : "/connexion"} replace />
-          }
-        />
-        <Route path="*" element={<HomePage user={user} onLogout={onLogout} />} />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<HomePage user={user} onLogout={onLogout} />} />
+          <Route path="/calendrier" element={<CalendarPage user={user} onLogout={onLogout} />} />
+          <Route path="/clubs" element={<ClubsPage user={user} onLogout={onLogout} />} />
+          <Route path="/clubs/:id" element={<ClubPage user={user} onLogout={onLogout} />} />
+          <Route path="/boutique" element={<ShopPage user={user} onLogout={onLogout} />} />
+          <Route path="/connexion" element={<AuthPage initialMode="login" user={user} />} />
+          <Route path="/inscription" element={<AuthPage initialMode="register" user={user} />} />
+          <Route
+            path="/compte"
+            element={
+              !sessionChecked ? null
+                : user ? <AccountPage user={user} onUserChange={setUser} onLogout={onLogout} />
+                : <Navigate to="/connexion" replace />
+            }
+          />
+          <Route
+            path="/reservation"
+            element={
+              !sessionChecked ? null
+                : user ? <ReservationPage user={user} onLogout={onLogout} />
+                : <Navigate to="/connexion" replace />
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              !sessionChecked ? null
+                : user && isAdmin(user) ? <AdminPage user={user} onLogout={onLogout} />
+                : <Navigate to={user ? "/" : "/connexion"} replace />
+            }
+          />
+          <Route path="*" element={<HomePage user={user} onLogout={onLogout} />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

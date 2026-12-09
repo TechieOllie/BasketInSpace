@@ -68,11 +68,6 @@
   color: var(--sb-accent-ink);
 }
 
-.sb-auth-form {
-  display: grid;
-  gap: 16px;
-}
-
 .sb-auth-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

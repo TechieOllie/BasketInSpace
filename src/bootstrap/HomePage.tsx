@@ -20,7 +20,7 @@ export default function HomePage({
   onLogout?: () => void;
 }) {
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
       <main>

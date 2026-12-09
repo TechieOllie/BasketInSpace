@@ -11,6 +11,7 @@ import {
   addMonths,
   formatMonth,
   formatWeek,
+  fromDateKey,
   getMonthGrid,
   getWeekDays,
   groupByDay,
@@ -43,7 +44,14 @@ export default function CalendarPage({
   const [anchor, setAnchor] = useState(today);
   const [activeTypes, setActiveTypes] = useState<EventType[]>(ALL_TYPES);
   const [clubId, setClubId] = useState<number | null>(null);
-  const { data, error, reload } = useEvents();
+  // Seulement les jours de la grille affichée (42 en vue mois, 7 en vue semaine).
+  const periodQuery = useMemo(() => {
+    const days = view === "week" ? getWeekDays(anchor) : getMonthGrid(anchor);
+    const from = fromDateKey(days[0]).toISOString();
+    const to = fromDateKey(addDays(days[days.length - 1], 1)).toISOString();
+    return `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  }, [view, anchor]);
+  const { data, error, reload } = useEvents(periodQuery);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   /** Formulaire admin : "new", l'événement à modifier, ou fermé. */
   const [editing, setEditing] = useState<ClubEvent | "new" | null>(null);
@@ -91,7 +99,7 @@ export default function CalendarPage({
   };
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
 
@@ -134,7 +142,7 @@ export default function CalendarPage({
               </button>
             </div>
 
-            <div className="sb-segmented border" role="group" aria-label="Vue">
+            <div className="sb-segmented d-inline-flex border" role="group" aria-label="Vue">
               {(["month", "week"] as const).map((v) => (
                 <button
                   key={v}
@@ -158,7 +166,7 @@ export default function CalendarPage({
                   <button
                     key={type}
                     type="button"
-                    className={`sb-filter sb-ev--${type} ${on ? "active" : ""}`}
+                    className={`sb-filter d-inline-flex align-items-center gap-2 sb-ev--${type} ${on ? "active" : ""}`}
                     aria-pressed={on}
                     onClick={() => toggleType(type)}
                   >
