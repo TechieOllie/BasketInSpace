@@ -6,6 +6,8 @@ export default function FormField({
   autoComplete,
   required = false,
   minLength,
+  pattern,
+  title,
   min,
   max,
   defaultValue,
@@ -18,6 +20,10 @@ export default function FormField({
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
+  /** Expression régulière que la valeur doit respecter (attribut HTML pattern). */
+  pattern?: string;
+  /** Aide affichée par le navigateur quand la valeur ne respecte pas pattern. */
+  title?: string;
   min?: number;
   max?: number;
   defaultValue?: string | number;
@@ -36,6 +42,8 @@ export default function FormField({
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}
+        pattern={pattern}
+        title={title}
         min={min}
         max={max}
         defaultValue={defaultValue}

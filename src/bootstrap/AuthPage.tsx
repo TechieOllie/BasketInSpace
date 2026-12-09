@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, NavLink } from "react-router-dom";
+import { PHONE_HINT, PHONE_PATTERN } from "../shared/phone";
 import StarSky from "../shared/StarSky";
 import type { User } from "../shared/types";
 import Footer from "./Footer";
@@ -129,7 +130,7 @@ export default function AuthPage({
             {initialMode === "register" ? (
               <>
                 <div className="sb-auth-row">
-                  <Field label="Téléphone" name="telephone" type="tel" autoComplete="tel" required />
+                  <Field label="Téléphone" name="telephone" type="tel" autoComplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} required />
                   <Field
                     label="Année de naissance"
                     name="anneeNaissance"
