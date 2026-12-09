@@ -1,7 +1,22 @@
 /* BasketInSpace · tokens de design (couleurs, polices).
-   Dans index.html :
-   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
-   Le thème est porté par l'attribut data-bs-theme sur <html> (voir useTheme.js). */
+   Le thème est porté par l'attribut data-bs-theme sur <html> (voir useTheme.js).
+
+   Polices auto-hébergées (TP5 Green IT) : plus d'appel à Google Fonts (2 domaines
+   tiers en moins). Ce sont des polices variables : un seul fichier par famille,
+   réduit aux graisses utilisées (Unbounded 500–800, Manrope 400–700) et au jeu
+   de caractères latin. 76 Ko → 60 Ko, mis en cache un an (vercel.json). */
+@font-face {
+  font-family: "Unbounded";
+  src: url("/fonts/unbounded-500-800.woff2") format("woff2");
+  font-weight: 500 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-400-700.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
 
 :root {
   --sb-font-display: "Unbounded", "Trebuchet MS", sans-serif;
