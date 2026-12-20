@@ -133,7 +133,7 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `DELETE /api/account`     | Connecté : supprime le compte après vérification du mot de passe (`motDePasse`)                         |
 | `GET /api/admin/users`    | Admin : liste les comptes                                                                               |
 | `PATCH /api/admin/users`  | Admin : change le rôle d'un compte (`{ "id": 2, "role": "ADMIN" }`)                                     |
-| `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux                          |
+| `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux ; `?id=` pour un seul    |
 | `GET /api/clubs`          | Public : liste des clubs, ou un club avec ses membres et ses matchs (`?id=1`)                           |
 | `POST /api/reservations`  | Connecté : réserve un événement à venir (`{ "id": 3 }`), refusé s'il est complet                        |
 | `DELETE /api/reservations` | Connecté : annule sa réservation (`{ "id": 3 }`)                                                       |
