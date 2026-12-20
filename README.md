@@ -53,7 +53,7 @@ npm ci
 # 4. Créer la base de données locale (voir « Base de données » plus bas)
 cp .env.example .env
 npm run db:migrate
-npm run db:seed   # clubs, lieux et événements de démonstration
+npm run db:seed   # clubs, lieux, événements et articles de démonstration
 
 # 5. Lancer l'API (dans un premier terminal) : http://localhost:3001
 npm run dev:api
@@ -78,7 +78,7 @@ Autres scripts :
 | `npm test`           | Lance les tests de l'API (Vitest) sur une base SQLite temporaire                |
 | `npm run db:migrate` | Applique les migrations à la base locale (et en crée une si le schéma a changé) |
 | `npm run db:reset`   | Vide la base locale et rejoue toutes les migrations                             |
-| `npm run db:seed`    | Ajoute les clubs, lieux et événements de démonstration (sans doublon)           |
+| `npm run db:seed`    | Ajoute les clubs, lieux, événements et articles de démonstration (sans doublon) |
 | `npm run db:studio`  | Ouvre Prisma Studio sur la base locale pour voir et modifier les données        |
 | `npm run user:role -- <pseudo> [ADMIN\|USER]` | Donne (ou retire) le rôle administrateur à un compte          |
 | `npm run db:phones [-- --apply]`  | Remet les téléphones enregistrés au bon format, vide les invalides (sans `--apply` : liste seulement) |
@@ -156,12 +156,20 @@ L'API est une application [Express 5](https://expressjs.com) déclarée dans `se
 | `DELETE /api/admin/positions` | Admin : supprime un poste, les membres qui l'ont n'en ont plus (`{ "id": 3 }`)                          |
 | `GET /api/scores/pending` | Arbitre ou admin : matchs terminés qui attendent leur score (ceux qu'il arbitre, ou tous pour un admin) |
 | `PATCH /api/scores`       | Arbitre du match ou admin : enregistre le score d'un match terminé (`{ "id": 3, "score": [64, 66] }`), ou le retire (`null`) |
+| `GET /api/shop`           | Public : catégories de la boutique et articles en vente                                                  |
+| `GET /api/shop/orders`    | Connecté : mes commandes, de la plus récente à la plus ancienne, au prix payé                            |
+| `POST /api/shop/orders`   | Connecté : commande (`{ "items": [{ "id": 3, "quantity": 2 }] }`) ; le stock baisse dans la même transaction, 409 si un article manque |
+| `GET /api/admin/articles` | Admin : tous les articles (retirés de la vente compris) et les catégories                                |
+| `POST /api/admin/articles` | Admin : ajoute un article (`name`, `categoryId`, `price`, `stock`, `photoUrl` et `description` facultatifs) |
+| `PATCH /api/admin/articles` | Admin : modifie un article (mêmes champs et `id`), ou seulement `{ "id": 3, "onSale": false }` pour le retirer de la vente |
+| `DELETE /api/admin/articles` | Admin : supprime un article jamais commandé (409 sinon : le retirer de la vente)                      |
+| `POST`, `PATCH`, `DELETE /api/admin/categories` | Admin : ajoute, renomme ou supprime une catégorie vide (`{ "id": 3, "name": "Ballons" }`) |
 
 La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSite=Lax` et, en production, `Secure`. JavaScript ne peut pas lire le jeton et il n'est pas stocké dans `localStorage` ni dans la base. La base conserve normalement le compte et son hash de mot de passe ; elle ne sert pas d'écran d'administration.
 
 Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
 
-Pour ajouter une route, ajoutez-la dans `server/app.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et ajoutez-la aussi côté Vercel dans `api/`. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`.
+Pour ajouter une route, ajoutez-la dans `server/app.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et ajoutez-la aussi côté Vercel dans `api/`. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`, `shop.ts`...), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`.
 
 ### Rôles (US-10)
 
@@ -204,7 +212,7 @@ En local, l'API continue d'utiliser `DATABASE_URL="file:./prisma/dev.db"` et `np
 
 ## Tests et intégration continue
 
-`npm test` lance les tests de l'API avec [Vitest](https://vitest.dev). Ils démarrent l'application Express sur un port libre et l'appellent comme le ferait le site : rôles et droits, équipes et postes, adhésion à un club, événements, réservations et scores.
+`npm test` lance les tests de l'API avec [Vitest](https://vitest.dev). Ils démarrent l'application Express sur un port libre et l'appellent comme le ferait le site : rôles et droits, équipes et postes, adhésion à un club, événements, réservations, scores et boutique.
 
 Les tests n'utilisent jamais `prisma/dev.db` ni Turso : `vitest.config.ts` crée une base SQLite dans le dossier temporaire du système, y applique toutes les migrations au lancement et la supprime à la fin. Les variables Turso sont vidées pour que `.env` ne puisse pas les remplacer.
 
@@ -232,6 +240,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   clubAdmin.ts          Équipes, coachs et propriétaires d'un club (US-27, US-30, US-31)
   membership.ts         Rejoindre ou quitter un club, quitter son équipe (US-26)
   scores.ts             Résultats publics et saisie des scores par l'arbitre ou un admin (US-20, US-21, US-37)
+  shop.ts               Boutique : catalogue, commandes, articles et catégories des admins (US-12 à US-14)
   positions.ts          Liste des postes et sa gestion par un admin (US-28)
   reservations.ts       Réserver une place de match, s'inscrire à un entraînement, annuler (US-18, US-19, US-34)
   dispatch.ts           Choisit l'action d'une fonction Vercel qui gère plusieurs adresses
@@ -264,14 +273,17 @@ src/
     ScoresPage.tsx ScoreFormModal.tsx  Scores (/scores) et leur saisie (admin)
     ClubMembership.tsx  Rejoindre ou quitter un club
     PositionsPanel.tsx  Liste des postes (admin)
+    ShopAdminPanel.tsx  Articles et catégories de la boutique (admin, US-14)
+    ArticleFormModal.tsx  Ajouter ou modifier un article (admin)
     NameFormModal.tsx ConfirmModal.tsx  Modales communes : saisir un nom, confirmer une action
     ReservationPage.tsx Réservations (/reservation) : matchs de mon équipe, inscriptions, événements ouverts
     Modal.tsx           Cadre commun des modales
-    ShopPage.tsx        Boutique (la liste SHOP_ITEMS est vide pour l'instant)
+    ShopPage.tsx        Boutique : catalogue de l'API et panier gardé dans le navigateur (US-12, US-13)
+    CartModal.tsx       Panier, commande et confirmation ; OrderLines sert aussi à « Mes commandes »
     LegalPage.tsx       Mentions légales (/mentions-legales)
     AuthPage.tsx        Connexion et inscription, appelle /api/auth/...
     AccountPage.tsx     Mon compte (/compte) : profil, mot de passe, suppression
-    AdminPage.tsx       Administration (/admin) : rôles des comptes, réservée aux admins
+    AdminPage.tsx       Administration (/admin) : rôles, postes et boutique, réservée aux admins
     FormField.tsx       Champ de formulaire partagé
     AccountMenu.tsx     Pastille du membre dans la navbar et son menu (Mon compte, Administration, déconnexion)
     MemberOrb.tsx       Pastille ballon-planète aux initiales : grise pour un membre, orange pour un admin
@@ -287,6 +299,7 @@ src/
     events.ts           Types du calendrier, partagés avec l'API
     participation.ts    Ce qu'un compte peut faire pour un événement : s'inscrire, réserver, jouer (#89)
     clubs.ts            Types des clubs, partagés avec l'API
+    shop.ts             Types de la boutique et panier (useCart), gardé dans le localStorage pour chaque compte
     useApi.ts           Lit une adresse de l'API
     useEvents.ts        Lit /api/events et convertit les dates en heure locale
     calendarUtils.ts    Calculs de dates du calendrier

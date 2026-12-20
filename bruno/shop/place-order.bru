@@ -1,0 +1,19 @@
+meta {
+  name: Place order
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/shop/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "items": [
+      { "id": 1, "quantity": 2 }
+    ]
+  }
+}

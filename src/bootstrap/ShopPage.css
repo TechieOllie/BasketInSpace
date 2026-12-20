@@ -94,6 +94,54 @@
   padding: 20px;
 }
 
+/* Article sans photo : la marque de la boutique au centre */
+.sb-shop-item__placeholder { display: grid; place-items: center; }
+
+.sb-shop-out { color: var(--sb-danger, #d9534f); font-weight: 700; }
+
+/* Message « ajouté au panier » : sa place est gardée, la grille ne saute pas */
+.sb-shop-added { min-height: 2.5rem; padding-top: 12px; color: var(--sb-muted); font-size: 14px; }
+
+.sb-shop-cart-button { display: inline-flex; align-items: center; gap: 10px; }
+.sb-shop-cart-count {
+  min-width: 1.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Administration de la boutique */
+.sb-admin-article__thumb {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border: 1px solid var(--sb-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sb-surface) 70%, var(--sb-line));
+}
+.sb-admin-article__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.sb-admin-article__what { flex: 1 1 220px; min-width: 0; }
+.sb-article-form__pair { grid-template-columns: 1fr 1fr; }
+
+/* Panier et commandes */
+.sb-cart-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sb-line);
+}
+.sb-cart-line:first-child { padding-top: 0; }
+.sb-cart-line__what { flex: 1 1 180px; min-width: 0; }
+.sb-cart-stepper { display: inline-flex; align-items: center; gap: 8px; }
+.sb-cart-stepper .btn { width: 32px; padding-left: 0; padding-right: 0; }
+.sb-cart-stepper__value { min-width: 2ch; font-weight: 700; text-align: center; }
+.sb-cart-total { font-size: 1.1rem; }
+
 /* Mobile : les catégories défilent sur une seule ligne, jusqu'aux bords du panneau */
 @media (max-width: 767.98px) {
   .sb-shop-categories {

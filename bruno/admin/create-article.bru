@@ -1,0 +1,22 @@
+meta {
+  name: Create article
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/admin/articles
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Ballon lunaire",
+    "categoryId": 1,
+    "price": 35,
+    "stock": 24,
+    "photoUrl": "",
+    "description": "Rebondit six fois plus haut en gravité lunaire."
+  }
+}
