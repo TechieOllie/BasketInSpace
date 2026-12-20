@@ -29,15 +29,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Événements demandés (TP5 Green IT) : le serveur ne renvoie que ce que l'écran affiche.
  * - range : la période visible du calendrier (?from=…&to=…, en ISO UTC) ;
  * - reservation : les événements à venir et les réservations passées de l'utilisateur ;
+ * - one : un seul événement (?id=…), ouvert depuis la page d'un club (#67) ;
  * - all : sans paramètre, tout (compatibilité).
  */
 export type EventsFilter =
   | { kind: "all" }
   | { kind: "range"; from: Date; to: Date }
-  | { kind: "reservation" };
+  | { kind: "reservation" }
+  | { kind: "one"; id: number };
 
 export function readEventsFilter(searchParams: URLSearchParams): EventsFilter | string {
   if (searchParams.get("scope") === "reservation") return { kind: "reservation" };
+  const id = searchParams.get("id");
+  if (id !== null) return /^[1-9]\d{0,8}$/.test(id) ? { kind: "one", id: Number(id) } : "Événement invalide.";
   const from = searchParams.get("from");
   const to = searchParams.get("to");
   if (from === null && to === null) return { kind: "all" };
@@ -52,6 +56,7 @@ export function readEventsFilter(searchParams: URLSearchParams): EventsFilter | 
 
 function toWhere(filter: EventsFilter, userId: number | null): Prisma.EvenementWhereInput {
   if (filter.kind === "range") return { debut: { lt: filter.to }, fin: { gt: filter.from } };
+  if (filter.kind === "one") return { id: filter.id };
   if (filter.kind === "reservation") {
     const upcoming = { debut: { gt: new Date() } };
     return userId === null ? upcoming : { OR: [upcoming, { reservations: { some: { userId } } }] };
@@ -68,7 +73,8 @@ export async function listEvents(userId: number | null, filter: EventsFilter = {
         orderBy: { debut: "asc" },
       }),
       prisma.club.findMany({ orderBy: { nom: "asc" } }),
-      prisma.lieu.findMany({ orderBy: { nom: "asc" } }),
+      // Les lieux ne servent qu'au formulaire des admins, absent du détail seul.
+      filter.kind === "one" ? [] : prisma.lieu.findMany({ orderBy: { nom: "asc" } }),
       userId === null
         ? []
         : prisma.reservation.findMany({ where: { userId }, select: { evenementId: true } }),

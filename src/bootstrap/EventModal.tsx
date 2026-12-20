@@ -99,7 +99,16 @@ export default function EventModal({
             </span>
           </dd>
           <dt>{eventClubs.length > 1 ? "Clubs" : "Club"}</dt>
-          <dd>{eventClubs.map((club) => club.name).join(" vs ")}</dd>
+          <dd>
+            {/* Chaque club mène à sa page (US-22, #66). La modale se ferme : depuis la page
+                d'un club, le lien vers l'adversaire garde la même page affichée. */}
+            {eventClubs.map((club, index) => (
+              <span key={club.id}>
+                {index > 0 ? " vs " : null}
+                <Link className="sb-modal-link" to={`/clubs/${club.id}`} onClick={onClose}>{club.name}</Link>
+              </span>
+            ))}
+          </dd>
           <dt>Places</dt>
           <dd>
             {full ? (

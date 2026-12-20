@@ -1,5 +1,5 @@
 // Modale avec les classes Bootstrap, mais pilotée par React (sans le JS de Bootstrap).
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export default function Modal({
   labelledBy,
@@ -15,6 +15,16 @@ export default function Modal({
   header: ReactNode;
   children: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Clavier : la modale reçoit le focus à l'ouverture, puis le rend à l'élément
+  // qui l'a ouverte (un match, un événement du calendrier...).
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!dialogRef.current?.contains(document.activeElement)) dialogRef.current?.focus();
+    return () => opener?.focus();
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -37,7 +47,7 @@ export default function Modal({
         onClick={closeOnBackdrop ? onClose : undefined}
       >
         <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-content sb-glass border p-2">
+          <div ref={dialogRef} tabIndex={-1} className="modal-content sb-glass border p-2">
             <div className="modal-header border-0 pb-0">
               {header}
               <button type="button" className="sb-icon-btn ms-auto" aria-label="Fermer" onClick={onClose}>
