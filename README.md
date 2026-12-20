@@ -75,6 +75,7 @@ Autres scripts :
 | `npm run start:api`  | Lance l'API compilée (après `build:api`)                                        |
 | `npm run preview`    | Sert le dossier `dist/` construit, en local                                     |
 | `npm run lint`       | Lance ESLint                                                                    |
+| `npm test`           | Lance les tests de l'API (Vitest) sur une base SQLite temporaire                |
 | `npm run db:migrate` | Applique les migrations à la base locale (et en crée une si le schéma a changé) |
 | `npm run db:reset`   | Vide la base locale et rejoue toutes les migrations                             |
 | `npm run db:seed`    | Ajoute les clubs, lieux et événements de démonstration (sans doublon)           |
@@ -119,7 +120,7 @@ const users = await prisma.user.findMany();
 
 ## API
 
-L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. Elle lit `DATABASE_URL` dans `.env` et écoute sur le port 3001 (modifiable avec la variable `PORT`).
+L'API est une application [Express 5](https://expressjs.com) déclarée dans `server/app.ts` et lancée par `server/index.ts`. Elle lit `DATABASE_URL` dans `.env` et écoute sur le port 3001 (modifiable avec la variable `PORT`).
 
 | Route                     | Ce qu'elle fait                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -160,7 +161,7 @@ La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSit
 
 Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
 
-Pour ajouter une route, ajoutez-la dans `server/index.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et ajoutez-la aussi côté Vercel dans `api/`. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`.
+Pour ajouter une route, ajoutez-la dans `server/app.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et ajoutez-la aussi côté Vercel dans `api/`. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`.
 
 ### Rôles (US-10)
 
@@ -201,6 +202,16 @@ Pour activer l'inscription sur le site déployé :
 
 En local, l'API continue d'utiliser `DATABASE_URL="file:./prisma/dev.db"` et `npm run db:migrate`. Turso n'est utilisé que si `TURSO_DATABASE_URL` est défini.
 
+## Tests et intégration continue
+
+`npm test` lance les tests de l'API avec [Vitest](https://vitest.dev). Ils démarrent l'application Express sur un port libre et l'appellent comme le ferait le site : rôles et droits, équipes et postes, adhésion à un club, événements, réservations et scores.
+
+Les tests n'utilisent jamais `prisma/dev.db` ni Turso : `vitest.config.ts` crée une base SQLite dans le dossier temporaire du système, y applique toutes les migrations au lancement et la supprime à la fin. Les variables Turso sont vidées pour que `.env` ne puisse pas les remplacer.
+
+Pour ajouter un test, créez un fichier `tests/<sujet>.test.ts` et utilisez les fonctions de `tests/helpers.ts` (`signUp`, `createClub`, `createTeam`, `createEvent`...). Chaque test crée ses propres données avec des noms uniques : ne comptez pas sur une base vide.
+
+À chaque pull request (et sur `main` après une fusion), GitHub Actions lance `npm ci`, `npm run build` (qui vérifie aussi les types de l'API et des tests), `npm run lint` et `npm test` (voir `.github/workflows/ci.yml`). Une PR dont la vérification échoue ne doit pas être fusionnée.
+
 ## Structure du code
 
 ```
@@ -210,7 +221,8 @@ prisma/
   schema.prisma         Modèles de la base de données
   migrations/           Migrations SQL versionnées
 server/                 L'API (Node, jamais envoyée au navigateur)
-  index.ts              Serveur Express local
+  app.ts                Application Express : toutes les routes (utilisée par index.ts et les tests)
+  index.ts              Serveur Express local (npm run dev:api)
   auth.ts               Logique partagée d'inscription et de connexion
   account.ts            Modification, mot de passe et suppression du compte (US-29)
   admin.ts              Actions d'administration : rôles membre, arbitre et admin (US-10, #91)
@@ -226,12 +238,18 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   guards.ts             requireUser / requireAdmin : vérifient la session et le rôle
   respond.ts            Applique le cookie de session et envoie la réponse
   prisma.ts             Client Prisma partagé
-api/                    Fonctions Vercel (mêmes routes que server/index.ts)
+api/                    Fonctions Vercel (mêmes routes que server/app.ts)
 scripts/set-role.ts     Donne ou retire le rôle admin (npm run user:role)
 scripts/normalize-phones.ts  Remet les téléphones au format de #58 (npm run db:phones)
 scripts/seed.ts         Données de démonstration (npm run db:seed)
 scripts/studio.ts       Lance Prisma Studio sur la base SQLite locale (npm run db:studio)
 tsconfig.server.json    Compilation de l'API dans dist-server/
+tests/                  Tests Vitest de l'API (npm test)
+  globalSetup.ts        Recrée la base de test temporaire et y applique les migrations
+  helpers.ts            Lance l'API, comptes, clubs, équipes et événements de test
+tsconfig.test.json      Vérification des types des tests
+vitest.config.ts        Configuration de Vitest (base temporaire, jamais .env ni Turso)
+.github/workflows/ci.yml  Vérifications lancées sur chaque pull request
 src/
   generated/prisma/     Client Prisma généré (non commité)
   main.tsx              Importe les CSS (dans cet ordre), lit l'utilisateur connecté et déclare les routes
