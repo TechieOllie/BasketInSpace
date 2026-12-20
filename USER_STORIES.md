@@ -336,6 +336,7 @@ En tant que **joueur**, je veux m'inscrire aux entraînements de mon équipe, af
 **Critères d'acceptation :**
 
 - Je ne peux m'inscrire qu'aux entraînements de mon équipe, ou de tout mon club.
+- Les joueurs inscrits comptent dans la capacité de l'entraînement : l'inscription est impossible s'il est complet.
 - Mon coach voit qui est inscrit.
 
 ### US-35 – Voir les matchs où je joue (#89)
@@ -353,6 +354,7 @@ En tant qu'**utilisateur connecté**, je veux réserver une place de spectateur 
 **Critères d'acceptation :**
 
 - Le nombre de places restantes est affiché ; une réservation est impossible si le match est complet.
+- La capacité d'un match ne compte que les spectateurs, pas les joueurs des deux équipes.
 - Les entraînements ne sont pas ouverts aux spectateurs.
 - Un visiteur qui veut réserver est renvoyé vers la connexion.
 
