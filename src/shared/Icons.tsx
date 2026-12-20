@@ -52,6 +52,15 @@ export function MenuIcon() {
   );
 }
 
+export function SearchIcon() {
+  return (
+    <svg {...stroke} width={18} height={18} style={{ flexShrink: 0 }}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4 4" />
+    </svg>
+  );
+}
+
 export function ChevronDownIcon() {
   return (
     <svg {...stroke} width={16} height={16}>

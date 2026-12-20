@@ -1,7 +1,6 @@
 /* BasketInSpace · liste des clubs et page d'un club. */
 
 .sb-clubs-main { min-height: 60vh; }
-.sb-clubs-lead { max-width: 640px; }
 .sb-clubs-error { color: var(--sb-danger); font-weight: 700; }
 
 .sb-club-logo { flex-shrink: 0; border-radius: 50%; object-fit: cover; }

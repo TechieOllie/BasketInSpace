@@ -114,7 +114,7 @@ export default function CalendarPage({
       <main className="container py-5">
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d mb-3">Calendrier</h1>
-          <p className="fs-5 text-body-secondary m-0 sb-cal-lead">
+          <p className="fs-5 text-body-secondary m-0 sb-lead">
             Entraînements et matchs à venir dans tout le système. Cliquez sur un événement pour voir
             ses détails, vous inscrire à un entraînement de votre équipe ou réserver une place de spectateur.
           </p>

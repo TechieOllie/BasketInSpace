@@ -9,6 +9,16 @@ describe("sessions et droits", () => {
     expect((await visitor.get("/api/admin/users")).status).toBe(401);
   });
 
+  it("renvoie { user: null } à un visiteur, et le profil à un compte connecté", async () => {
+    const visitor = new Client();
+    const reply = await visitor.get("/api/auth/me");
+    expect(reply.status).toBe(200);
+    expect(reply.body.user).toBeNull();
+
+    const member = await signUp();
+    expect((await member.get("/api/auth/me")).body.user.id).toBe(member.id);
+  });
+
   it("refuse l'administration à un membre (403)", async () => {
     const member = await signUp();
     expect((await member.get("/api/admin/users")).status).toBe(403);

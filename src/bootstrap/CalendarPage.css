@@ -14,8 +14,6 @@
   background: var(--sb-ev);
 }
 
-.sb-cal-lead { max-width: 640px; }
-
 /* Panneau en verre, même forme que la navbar et le pied de page */
 .sb-cal-panel { border-radius: 32px; }
 
@@ -210,5 +208,16 @@
   background: color-mix(in srgb, var(--sb-cool) 14%, transparent);
 }
 .sb-cal-item-spots { flex-shrink: 0; font-size: 13px; font-weight: 700; }
+/* Petit écran : les places passent sous le titre, qui garde toute la largeur */
+@media (max-width: 575.98px) {
+  .sb-cal-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    column-gap: 14px;
+    row-gap: 4px;
+  }
+  .sb-cal-item-spots { grid-column: 2; text-align: start; }
+}
 .sb-modal .sb-auth-form .sb-segmented { justify-self: start; }
 .sb-modal .form-select option { background: var(--sb-surface); color: var(--sb-text); }

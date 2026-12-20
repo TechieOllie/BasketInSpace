@@ -92,7 +92,6 @@ export default function AuthPage({
       <main className="container sb-auth-main py-5">
         <section className="sb-auth-panel sb-glass border mx-auto" aria-labelledby="auth-title">
           <Link className="sb-auth-back" to="/">← Retour à l'accueil</Link>
-          <p className="sb-auth-kicker mb-2">BASKETINSPACE · ESPACE MEMBRE</p>
           <h1 id="auth-title" className="sb-display sb-auth-title mb-2">
             {initialMode === "login" ? "Bon retour." : "Rejoignez l'équipe."}
           </h1>
@@ -158,11 +157,7 @@ export default function AuthPage({
             />
             {initialMode === "register" ? (
               <Field label="Confirmer le mot de passe" name="passwordConfirmation" type="password" autoComplete="new-password" minLength={8} required />
-            ) : (
-              <div className="text-end">
-                <Link className="sb-auth-small-link" to="/connexion">Mot de passe oublié ?</Link>
-              </div>
-            )}
+            ) : null}
 
             {notice ? <p className="sb-auth-notice" role="status">{notice}</p> : null}
             <button className="btn btn-primary sb-raised sb-auth-submit" type="submit" disabled={isSubmitting}>
@@ -171,10 +166,6 @@ export default function AuthPage({
                 : isLogin ? "Se connecter" : "Créer mon compte"}
             </button>
           </form>
-
-          <p className="sb-auth-footnote mb-0">
-            Vos informations sont enregistrées de façon sécurisée dans votre profil.
-          </p>
         </section>
       </main>
       <Footer />

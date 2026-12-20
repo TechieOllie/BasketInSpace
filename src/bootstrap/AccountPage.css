@@ -1,8 +1,6 @@
 /* BasketInSpace · pages Mon compte et Administration.
    Champs et rangées de formulaire : AuthPage.css. Pastille de membre et contrôle segmenté : bridge.css. */
 
-.sb-account-lead { max-width: 640px; }
-
 /* Carte du joueur à gauche, panneau des réglages à droite */
 .sb-account-layout {
   display: grid;

@@ -38,10 +38,9 @@ export default function Footer() {
             </div>
           ))}
         </div>
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top mt-4 pt-2 small text-body-secondary sb-foot-links">
-          <span>© {new Date().getFullYear()} BasketInSpace. Tous droits réservés.</span>
-          <Link className="me-n-pill" to="/mentions-legales">Mentions légales</Link>
-        </div>
+        <p className="border-top mt-4 pt-3 mb-2 small text-body-secondary">
+          © {new Date().getFullYear()} BasketInSpace. Tous droits réservés.
+        </p>
       </div>
     </footer>
   );

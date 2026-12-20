@@ -50,7 +50,8 @@ export default function TeamRoster({
     <div className="mt-2">
       {error ? <p className="sb-account-result sb-account-result--error mb-2" role="alert">{error}</p> : null}
       {team.players.length === 0 ? (
-        <p className="small text-body-secondary mb-2">Aucun joueur pour le moment.</p>
+        // Sans coach, la ligne au-dessus (TeamsPanel) le dit déjà
+        team.coaches.length > 0 ? <p className="small text-body-secondary mb-2">Aucun joueur pour le moment.</p> : null
       ) : (
         <ul className="list-unstyled mb-2">
           {team.players.map((player) => (
@@ -101,9 +102,7 @@ export default function TeamRoster({
             Ajouter
           </button>
         </form>
-      ) : (
-        <p className="small text-body-secondary m-0">Aucun autre membre du club à ajouter.</p>
-      )}
+      ) : null}
     </div>
   );
 }

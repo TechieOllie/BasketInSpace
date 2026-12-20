@@ -19,7 +19,7 @@ export default function ClubsPage({ user = null, onLogout }: { user?: User | nul
       <main className="container py-5 sb-clubs-main">
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d mb-3">Clubs</h1>
-          <p className="fs-5 text-body-secondary m-0 sb-clubs-lead">
+          <p className="fs-5 text-body-secondary m-0 sb-lead">
             Découvrez les clubs du système, leurs membres et leurs matchs.
           </p>
         </header>

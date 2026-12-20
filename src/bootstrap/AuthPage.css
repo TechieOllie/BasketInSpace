@@ -13,8 +13,7 @@
     var(--sb-surface);
 }
 
-.sb-auth-back,
-.sb-auth-small-link {
+.sb-auth-back {
   color: var(--sb-accent-text);
   font-size: 0.9rem;
   font-weight: 700;
@@ -26,16 +25,8 @@
   margin-bottom: 32px;
 }
 
-.sb-auth-back:hover,
-.sb-auth-small-link:hover {
+.sb-auth-back:hover {
   text-decoration: underline;
-}
-
-.sb-auth-kicker {
-  color: var(--sb-accent-text);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
 }
 
 .sb-auth-title {
@@ -108,13 +99,6 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--sb-accent) 10%, transparent);
   font-size: 0.9rem;
-}
-
-.sb-auth-footnote {
-  margin-top: 20px;
-  color: var(--sb-muted);
-  font-size: 0.78rem;
-  text-align: center;
 }
 
 @media (max-width: 575.98px) {

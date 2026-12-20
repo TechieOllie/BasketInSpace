@@ -1,18 +1,18 @@
 // Remplit la base avec les clubs, équipes, lieux, événements et articles de démonstration (#14, #85).
-// Usage : npm run db:seed
-// Relançable sans doublon : les clubs, équipes et lieux déjà présents sont gardés, et les
-// événements ne sont ajoutés que si le calendrier est vide, les articles que si la boutique l'est.
+// Usage : npm run db:seed (base Turso : avec TURSO_DATABASE_URL et TURSO_AUTH_TOKEN, voir le README)
+// N'ajoute que ce qui manque et ne modifie ni ne supprime rien : un club, une équipe, un lieu ou un
+// article est reconnu à son nom, un événement à son titre et à son jour. Les dates sont comptées
+// depuis aujourd'hui : relancé un autre jour, le script ajoute une nouvelle série d'événements à venir.
 import { prisma } from "../server/prisma.js";
 
+// equipes : deux par club (#33), avec des noms propres à chaque club pour qu'un match se lise
+// « Apogée vs Queue de feu » et pas « Équipe A vs Équipe A ». La première joue les matchs.
 const CLUBS = [
-  { nom: "BasketInSpace", planete: "Lune", district: "Mer de la Tranquillité", description: "Le club fondateur de la fédération." },
-  { nom: "Comètes de Mars", planete: "Mars", district: "Olympus Mons", description: "Les spécialistes du tir longue distance." },
-  { nom: "Nébuleuses d'Orion", planete: "Orion Prime", district: "Ceinture Est", description: "Un jeu de passes en orbite." },
-  { nom: "Satellites de Titan", planete: "Titan", district: "Lac Kraken", description: "La meilleure défense du système." },
+  { nom: "BasketInSpace", planete: "Lune", district: "Mer de la Tranquillité", description: "Le club fondateur de la fédération.", equipes: ["Apogée", "Périgée"] },
+  { nom: "Comètes de Mars", planete: "Mars", district: "Olympus Mons", description: "Les spécialistes du tir longue distance.", equipes: ["Queue de feu", "Poussière rouge"] },
+  { nom: "Nébuleuses d'Orion", planete: "Orion Prime", district: "Ceinture Est", description: "Un jeu de passes en orbite.", equipes: ["Nova", "Ceinture"] },
+  { nom: "Satellites de Titan", planete: "Titan", district: "Lac Kraken", description: "La meilleure défense du système.", equipes: ["Kraken", "Brume de méthane"] },
 ];
-
-// Les mêmes équipes pour chaque club de démonstration (#33).
-const EQUIPES = ["Équipe A", "Équipe B"];
 
 const LIEUX = [
   { nom: "Dôme Lunaire", planete: "Lune", district: "Mer de la Tranquillité" },
@@ -22,8 +22,8 @@ const LIEUX = [
   { nom: "Hangar Kraken", planete: "Titan", district: "Lac Kraken" },
 ];
 
-// jour : nombre de jours après aujourd'hui. Deux clubs pour un match (leur équipe A), un pour
-// un entraînement (equipe : indice dans EQUIPES, absent pour une séance de tout le club).
+// jour : nombre de jours après aujourd'hui. Deux clubs pour un match (leur première équipe), un pour
+// un entraînement (equipe : indice dans les equipes du club, absent pour une séance de tout le club).
 // score : [domicile, visiteur] d'un match passé, absent s'il reste à saisir.
 const EVENEMENTS = [
   { jour: -12, heure: 20, minutes: 120, titre: "Satellites de Titan vs Comètes de Mars", lieu: 4, clubs: [3, 1], capacite: 160, score: [58, 71] },
@@ -54,14 +54,14 @@ const ARTICLES = [
 ];
 
 const clubIds: number[] = [];
-/** Pour chaque club, les id de ses équipes, dans l'ordre d'EQUIPES. */
+/** Pour chaque club, les id de ses équipes, dans l'ordre de club.equipes. */
 const equipeIds: number[][] = [];
-for (const club of CLUBS) {
+for (const { equipes, ...club } of CLUBS) {
   const row = await prisma.club.findFirst({ where: { nom: club.nom } })
     ?? await prisma.club.create({ data: { ...club, logoUrl: "" } });
   clubIds.push(row.id);
   const ids: number[] = [];
-  for (const nom of EQUIPES) {
+  for (const nom of equipes) {
     const equipe = await prisma.equipe.upsert({ where: { clubId_nom: { clubId: row.id, nom } }, create: { nom, clubId: row.id }, update: {} });
     ids.push(equipe.id);
   }
@@ -74,40 +74,45 @@ for (const lieu of LIEUX) {
   lieuIds.push(row.id);
 }
 
-if ((await prisma.evenement.count()) > 0) {
-  console.log("Clubs, équipes et lieux en place. Le calendrier contient déjà des événements : rien n'y est ajouté.");
-} else {
-  for (const { jour, heure, minutes, lieu, clubs, equipe, score, ...details } of EVENEMENTS) {
-    const debut = new Date();
-    debut.setDate(debut.getDate() + jour);
-    debut.setHours(heure, 0, 0, 0);
+let evenementsAjoutes = 0;
+for (const { jour, heure, minutes, lieu, clubs, equipe, score, ...details } of EVENEMENTS) {
+  const debut = new Date();
+  debut.setDate(debut.getDate() + jour);
+  debut.setHours(heure, 0, 0, 0);
 
-    const match = clubs.length === 2;
-    await prisma.evenement.create({
-      data: {
-        ...details,
-        type: match ? "MATCH" : "ENTRAINEMENT",
-        debut,
-        fin: new Date(debut.getTime() + minutes * 60_000),
-        lieuId: lieuIds[lieu],
-        scoreHote: score?.[0],
-        scoreInvite: score?.[1],
-        clubHoteId: clubIds[clubs[0]],
-        clubInviteId: match ? clubIds[clubs[1]] : null,
-        equipeHoteId: match ? equipeIds[clubs[0]][0] : equipe === undefined ? null : equipeIds[clubs[0]][equipe],
-        equipeInviteId: match ? equipeIds[clubs[1]][0] : null,
-      },
-    });
-  }
-  console.log(`${CLUBS.length} clubs, ${LIEUX.length} lieux et ${EVENEMENTS.length} événements en place.`);
+  const jourDebut = new Date(debut);
+  jourDebut.setHours(0, 0, 0, 0);
+  const jourFin = new Date(jourDebut.getTime() + 24 * 3_600_000);
+  const existe = await prisma.evenement.findFirst({ where: { titre: details.titre, debut: { gte: jourDebut, lt: jourFin } } });
+  if (existe) continue;
+
+  const match = clubs.length === 2;
+  await prisma.evenement.create({
+    data: {
+      ...details,
+      type: match ? "MATCH" : "ENTRAINEMENT",
+      debut,
+      fin: new Date(debut.getTime() + minutes * 60_000),
+      lieuId: lieuIds[lieu],
+      scoreHote: score?.[0],
+      scoreInvite: score?.[1],
+      clubHoteId: clubIds[clubs[0]],
+      clubInviteId: match ? clubIds[clubs[1]] : null,
+      equipeHoteId: match ? equipeIds[clubs[0]][0] : equipe === undefined ? null : equipeIds[clubs[0]][equipe],
+      equipeInviteId: match ? equipeIds[clubs[1]][0] : null,
+    },
+  });
+  evenementsAjoutes++;
 }
-if ((await prisma.article.count()) > 0) {
-  console.log("La boutique contient déjà des articles : rien n'y est ajouté.");
-} else {
-  for (const { rayon, ...article } of ARTICLES) {
-    const categorie = await prisma.categorie.upsert({ where: { nom: rayon }, create: { nom: rayon }, update: {} });
-    await prisma.article.create({ data: { ...article, photoUrl: "", categorieId: categorie.id } });
-  }
-  console.log(`${ARTICLES.length} articles en place dans la boutique.`);
+
+let articlesAjoutes = 0;
+for (const { rayon, ...article } of ARTICLES) {
+  if (await prisma.article.findFirst({ where: { nom: article.nom } })) continue;
+  const categorie = await prisma.categorie.upsert({ where: { nom: rayon }, create: { nom: rayon }, update: {} });
+  await prisma.article.create({ data: { ...article, photoUrl: "", categorieId: categorie.id } });
+  articlesAjoutes++;
 }
+
+console.log(`${CLUBS.length} clubs et ${LIEUX.length} lieux en place.`);
+console.log(`${evenementsAjoutes} événement(s) et ${articlesAjoutes} article(s) ajoutés (ceux qui existaient déjà sont gardés).`);
 await prisma.$disconnect();
