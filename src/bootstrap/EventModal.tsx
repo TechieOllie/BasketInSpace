@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { callApi } from "../shared/api";
 import { EVENT_TYPES, type Club, type ClubEvent } from "../shared/events";
-import { isAdmin, type User } from "../shared/types";
+import { coaches, isAdmin, type User } from "../shared/types";
 import { formatLongDate, formatTime, hasStarted } from "../shared/calendarUtils";
 import Modal from "./Modal";
 import "./AccountPage.css";
@@ -62,7 +62,7 @@ export default function EventModal({
   async function remove() {
     setPending(true);
     setNotice(null);
-    const result = await callApi("/api/admin/events", "DELETE", { id: event.id });
+    const result = await callApi("/api/events", "DELETE", { id: event.id });
     if (result.ok) {
       onClose();
       await onChanged();
@@ -157,7 +157,7 @@ export default function EventModal({
           </>
         ) : (
           <>
-            {isAdmin(user) && onEdit ? (
+            {onEdit && (isAdmin(user) || event.teams.some((team) => coaches(user, team?.id))) ? (
               <div className="d-flex gap-2 me-auto">
                 <button type="button" className="btn btn-outline-secondary rounded-pill px-3" disabled={pending} onClick={() => onEdit(event)}>
                   Modifier

@@ -1,18 +1,17 @@
 meta {
-  name: Update event
+  name: Create event
   type: http
-  seq: 4
+  seq: 6
 }
 
-patch {
-  url: {{baseUrl}}/api/admin/events
+post {
+  url: {{baseUrl}}/api/events
   body: json
   auth: none
 }
 
 body:json {
   {
-    "id": 1,
     "type": "match",
     "title": "",
     "start": "2027-01-15T19:00:00Z",

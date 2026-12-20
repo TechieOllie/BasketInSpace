@@ -33,6 +33,7 @@ export interface AuthUser {
   equipeId?: number | null;
   poste?: string | null;
   proprietaire?: boolean;
+  entraine?: { equipeId: number }[];
 }
 
 export interface ProfileInput {
@@ -69,6 +70,8 @@ export const publicUserSelect = {
   equipeId: true,
   poste: true,
   proprietaire: true,
+  // Équipes coachées (#88) : l'interface montre au coach ce qu'il peut gérer.
+  entraine: { select: { equipeId: true } },
 } as const;
 
 export async function registerAccount(body: unknown): Promise<AuthResult> {

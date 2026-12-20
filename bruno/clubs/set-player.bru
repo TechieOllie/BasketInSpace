@@ -1,0 +1,22 @@
+meta {
+  name: Set player team or position
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/api/clubs/players
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "userId": 2,
+    "teamId": 1
+  }
+}
+
+docs {
+  Coach de l'équipe ou admin. Envoyer soit teamId (null : retirer de l'équipe), soit positionId (null : sans poste).
+}

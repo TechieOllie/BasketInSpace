@@ -5,9 +5,10 @@ import { listUsers, setUserRole } from "./admin.js";
 import { getSessionUser, loginAccount, registerAccount } from "./auth.js";
 import { createTeam, deleteTeam, renameTeam, setCoaches, setOwner } from "./clubAdmin.js";
 import { getClubs } from "./clubs.js";
+import { setPlayer } from "./coach.js";
 import { createEvent, deleteEvent, listEvents, readEventsFilter, updateEvent } from "./events.js";
 import { requireAdmin, requireUser } from "./guards.js";
-import { setClub, setPosition, setTeam } from "./membership.js";
+import { setClub, setTeam } from "./membership.js";
 import { createPosition, deletePosition, listPositions, renamePosition } from "./positions.js";
 import { prisma } from "./prisma.js";
 import { cancelReservation, createReservation } from "./reservations.js";
@@ -69,7 +70,7 @@ app.post("/api/account/password", async (request, response) => {
   if (user) await sendResult(response, await changePassword(user.id, request.body));
 });
 
-// Club, équipe et poste de l'utilisateur connecté (US-26, US-28)
+// Club de l'utilisateur connecté, qui peut aussi quitter son équipe (US-26)
 app.patch("/api/account/club", async (request, response) => {
   const user = await requireUser(request, response);
   if (user) await sendResult(response, await setClub(user.id, request.body));
@@ -78,11 +79,6 @@ app.patch("/api/account/club", async (request, response) => {
 app.patch("/api/account/team", async (request, response) => {
   const user = await requireUser(request, response);
   if (user) await sendResult(response, await setTeam(user.id, request.body));
-});
-
-app.patch("/api/account/position", async (request, response) => {
-  const user = await requireUser(request, response);
-  if (user) await sendResult(response, await setPosition(user.id, request.body));
 });
 
 app.get("/api/account/positions", async (request, response) => {
@@ -99,21 +95,6 @@ app.get("/api/admin/users", async (request, response) => {
 app.patch("/api/admin/users", async (request, response) => {
   const admin = await requireAdmin(request, response);
   if (admin) await sendResult(response, await setUserRole(admin.id, request.body));
-});
-
-app.post("/api/admin/events", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await createEvent(request.body));
-});
-
-app.patch("/api/admin/events", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await updateEvent(request.body));
-});
-
-app.delete("/api/admin/events", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await deleteEvent(request.body));
 });
 
 app.post("/api/admin/positions", async (request, response) => {
@@ -157,6 +138,22 @@ app.get("/api/events", async (request, response) => {
   await sendResult(response, await listEvents(session?.userId ?? null, filter));
 });
 
+// Planification (US-17, US-33) : un admin, ou un coach pour les événements de ses équipes.
+app.post("/api/events", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await createEvent(user, request.body));
+});
+
+app.patch("/api/events", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await updateEvent(user, request.body));
+});
+
+app.delete("/api/events", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await deleteEvent(user, request.body));
+});
+
 // Clubs, publics : la liste, ou un seul club avec ?id=
 app.get("/api/clubs", async (request, response) => {
   const { searchParams } = new URL(request.url, "http://localhost");
@@ -187,6 +184,12 @@ app.put("/api/clubs/coaches", async (request, response) => {
 app.patch("/api/clubs/owners", async (request, response) => {
   const user = await requireUser(request, response);
   if (user) await sendResult(response, await setOwner(user, request.body));
+});
+
+// Composition d'une équipe par son coach (#88) : équipe ou poste d'un joueur.
+app.patch("/api/clubs/players", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await setPlayer(user, request.body));
 });
 
 // Réservations de l'utilisateur connecté (US-18, US-19)

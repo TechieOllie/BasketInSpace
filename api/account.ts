@@ -1,9 +1,9 @@
-// /api/account, et /api/account/ suivi de password, club, team, position ou positions, réservés aux utilisateurs connectés
+// /api/account, et /api/account/ suivi de password, club, team ou positions, réservés aux utilisateurs connectés
 import type { ApiRequest, ApiResponse } from "../server/http.js";
 import { changePassword, deleteAccount, updateProfile } from "../server/account.js";
 import { type Actions, dispatch } from "../server/dispatch.js";
 import { requireUser } from "../server/guards.js";
-import { setClub, setPosition, setTeam } from "../server/membership.js";
+import { setClub, setTeam } from "../server/membership.js";
 import { listPositions } from "../server/positions.js";
 import { type ApiResult, sendResult } from "../server/respond.js";
 
@@ -19,7 +19,6 @@ const ACTIONS: Actions = {
   password: { POST: forUser(changePassword) },
   club: { PATCH: forUser(setClub) },
   team: { PATCH: forUser(setTeam) },
-  position: { PATCH: forUser(setPosition) },
   positions: { GET: forUser(() => listPositions()) },
 };
 

@@ -18,8 +18,15 @@ export interface User {
   poste: string | null;
   /** Propriétaire de son club (#87). */
   proprietaire: boolean;
+  /** Équipes qu'il coache (#88). */
+  entraine: { equipeId: number }[];
 }
 
 export function isAdmin(user: User | null | undefined): boolean {
   return user?.role === "ADMIN";
+}
+
+/** Le compte coache-t-il cette équipe (#88) ? Les droits réels sont vérifiés par l'API. */
+export function coaches(user: User | null | undefined, teamId: number | null | undefined): boolean {
+  return teamId != null && (user?.entraine ?? []).some((coached) => coached.equipeId === teamId);
 }

@@ -1,8 +1,10 @@
-// Événements du calendrier (US-15) et leur gestion par les admins (US-17, #54).
-// createEvent, updateEvent et deleteEvent sont appelées uniquement après requireAdmin.
+// Événements du calendrier (US-15) et leur gestion (US-17, #54) par les admins, ou par les coachs
+// pour les événements de leurs équipes (US-33, #88). createEvent, updateEvent et deleteEvent sont
+// appelées après requireUser et vérifient elles-mêmes ces droits.
 import type { ClubEvent, EventsData } from "../src/shared/events.js";
 import type { Prisma } from "../src/generated/prisma/client.js";
 import { isRecord, isUniqueConstraintError, readText } from "./auth.js";
+import { canCoach, type CurrentUser } from "./guards.js";
 import { prisma } from "./prisma.js";
 import type { ApiResult } from "./respond.js";
 
@@ -117,9 +119,17 @@ export async function listEvents(userId: number | null, filter: EventsFilter = {
   }
 }
 
-export async function createEvent(body: unknown): Promise<ApiResult> {
+const NOT_YOUR_EVENT = "Un coach ne planifie que les entraînements et les matchs de ses équipes.";
+
+/** Un admin, ou un coach d'une des équipes de l'événement. */
+function canPlan(user: CurrentUser, teamIds: (number | null)[]): boolean {
+  return teamIds.some((teamId) => canCoach(user, teamId));
+}
+
+export async function createEvent(user: CurrentUser, body: unknown): Promise<ApiResult> {
   const input = parseEventInput(body);
   if (typeof input === "string") return { status: 400, body: { error: input } };
+  if (!canPlan(user, [input.homeTeamId, input.awayTeamId])) return { status: 403, body: { error: NOT_YOUR_EVENT } };
 
   try {
     const teamError = await checkTeams(input);
@@ -131,7 +141,7 @@ export async function createEvent(body: unknown): Promise<ApiResult> {
   }
 }
 
-export async function updateEvent(body: unknown): Promise<ApiResult> {
+export async function updateEvent(user: CurrentUser, body: unknown): Promise<ApiResult> {
   const id = readEventId(body);
   if (id === null) return { status: 400, body: { error: "Événement invalide." } };
   const input = parseEventInput(body);
@@ -140,9 +150,16 @@ export async function updateEvent(body: unknown): Promise<ApiResult> {
   try {
     const current = await prisma.evenement.findUnique({
       where: { id },
-      select: { _count: { select: { reservations: true } } },
+      select: { equipeHoteId: true, equipeInviteId: true, _count: { select: { reservations: true } } },
     });
     if (!current) return { status: 404, body: { error: "Événement introuvable." } };
+    // Le coach doit l'être de l'événement avant la modification, et après.
+    if (
+      !canPlan(user, [current.equipeHoteId, current.equipeInviteId]) ||
+      !canPlan(user, [input.homeTeamId, input.awayTeamId])
+    ) {
+      return { status: 403, body: { error: NOT_YOUR_EVENT } };
+    }
 
     const booked = current._count.reservations;
     if (input.capacity < booked) {
@@ -175,13 +192,24 @@ export async function updateEvent(body: unknown): Promise<ApiResult> {
 }
 
 // Les réservations de l'événement sont supprimées en cascade (voir le schéma).
-export async function deleteEvent(body: unknown): Promise<ApiResult> {
+export async function deleteEvent(user: CurrentUser, body: unknown): Promise<ApiResult> {
   const id = readEventId(body);
   if (id === null) return { status: 400, body: { error: "Événement invalide." } };
 
   try {
-    const { count } = await prisma.evenement.deleteMany({ where: { id } });
-    if (count === 0) return { status: 404, body: { error: "Événement introuvable." } };
+    // Pour un coach, la condition sur les équipes fait partie de la suppression elle-même.
+    const coached = user.entraine.map((team) => team.equipeId);
+    const { count } = await prisma.evenement.deleteMany({
+      where: user.role === "ADMIN"
+        ? { id }
+        : { id, OR: [{ equipeHoteId: { in: coached } }, { equipeInviteId: { in: coached } }] },
+    });
+    if (count === 0) {
+      const exists = await prisma.evenement.findUnique({ where: { id }, select: { id: true } });
+      return exists
+        ? { status: 403, body: { error: NOT_YOUR_EVENT } }
+        : { status: 404, body: { error: "Événement introuvable." } };
+    }
     return { status: 200, body: {} };
   } catch (error: unknown) {
     console.error("Erreur lors de la suppression de l'événement :", error);
