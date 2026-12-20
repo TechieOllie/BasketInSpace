@@ -13,7 +13,7 @@ const NOT_YOUR_TEAM = "Seuls les coachs de cette équipe et les admins peuvent l
  * ({ userId, positionId }). null : retirer de l'équipe, ou plus de poste.
  * - le joueur doit être membre du club de l'équipe ;
  * - le coach ne prend pas un joueur à une équipe qu'il ne coache pas ;
- * - le poste n'est donné que par un coach de l'équipe du joueur.
+ * - le poste n'est donné que par un coach de l'équipe du joueur, et s'efface quand il la quitte.
  */
 export async function setPlayer(user: CurrentUser, body: unknown): Promise<ApiResult> {
   if (!isRecord(body)) return { status: 400, body: { error: "Joueur invalide." } };
@@ -62,7 +62,8 @@ async function moveToTeam(
   // Le club et l'équipe lus plus haut ne doivent pas avoir changé entre-temps.
   const { count } = await prisma.user.updateMany({
     where: { id: userId, clubId: player.clubId, equipeId: player.equipeId },
-    data: { equipeId: teamId },
+    // Retiré de l'équipe : son poste, donné par le coach, est effacé.
+    data: teamId === null ? { equipeId: null, poste: null } : { equipeId: teamId },
   });
   return count === 1 ? { status: 200, body: {} } : changedMeanwhile();
 }

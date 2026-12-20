@@ -36,7 +36,7 @@ model Club {
   evenementsInvite Evenement[] @relation("ClubInvite")
 }
 
-// Supprimer une équipe garde ses joueurs dans le club (US-27) : leur equipeId devient null.
+// Supprimer une équipe garde ses joueurs dans le club (US-27) : leur equipeId devient null (et leur poste, #88).
 model Equipe {
   id     Int    @id @default(autoincrement())
   nom    String

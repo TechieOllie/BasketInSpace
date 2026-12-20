@@ -15,11 +15,11 @@ export async function setClub(userId: number, body: unknown): Promise<AuthResult
       return { status: 404, body: { error: "Ce club n'existe pas." } };
     }
     // Déjà membre de ce club : rien à changer, et l'équipe est conservée. Sinon, le membre
-    // perd son équipe, la propriété de l'ancien club et ses équipes de coach (#87).
+    // perd son équipe et son poste, la propriété de l'ancien club et ses équipes de coach (#87, #88).
     await prisma.$transaction([
       prisma.user.updateMany({
         where: { id: userId, OR: [{ clubId: null }, { clubId: { not: clubId } }] },
-        data: { clubId, equipeId: null, proprietaire: false },
+        data: { clubId, equipeId: null, poste: null, proprietaire: false },
       }),
       prisma.coach.deleteMany({
         where: { userId, ...(clubId === null ? {} : { equipe: { clubId: { not: clubId } } }) },
@@ -37,7 +37,8 @@ export async function setTeam(userId: number, body: unknown): Promise<AuthResult
     return { status: 403, body: { error: "C'est le coach qui ajoute les joueurs à son équipe." } };
   }
   try {
-    await prisma.user.updateMany({ where: { id: userId }, data: { equipeId: null } });
+    // Le poste venait du coach de l'équipe : il part avec elle.
+    await prisma.user.updateMany({ where: { id: userId, equipeId: { not: null } }, data: { equipeId: null, poste: null } });
     return await currentUser(userId);
   } catch (error: unknown) {
     return saveError(error);

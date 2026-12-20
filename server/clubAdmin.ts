@@ -55,7 +55,11 @@ export async function deleteTeam(user: CurrentUser, body: unknown): Promise<ApiR
   if ("status" in team) return team;
 
   try {
-    const { count } = await prisma.equipe.deleteMany({ where: { id: team.id } });
+    // Ses joueurs restent dans le club, sans équipe ni poste : le poste venait de son coach (#88).
+    const [, { count }] = await prisma.$transaction([
+      prisma.user.updateMany({ where: { equipeId: team.id }, data: { poste: null } }),
+      prisma.equipe.deleteMany({ where: { id: team.id } }),
+    ]);
     if (count === 0) return { status: 404, body: { error: "Équipe introuvable." } };
     return { status: 200, body: {} };
   } catch (error: unknown) {

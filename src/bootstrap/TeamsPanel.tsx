@@ -185,7 +185,7 @@ export default function TeamsPanel({
         >
           L'équipe « {dialog.team.name} » sera supprimée. Ses matchs et ses
           entraînements restent au calendrier, sans équipe.
-          {dialog.team.players.length > 0 ? " Ses joueurs resteront membres du club." : null}
+          {dialog.team.players.length > 0 ? " Ses joueurs resteront membres du club, sans poste." : null}
           {dialog.team.coaches.length > 0 ? " Ses coachs ne la coacheront plus." : null}
         </ConfirmModal>
       ) : null}
