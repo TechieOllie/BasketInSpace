@@ -49,10 +49,16 @@ async function readClub(id: number): Promise<ClubDetail | null> {
   const [club, upcoming, results] = await Promise.all([
     prisma.club.findUnique({
       where: { id },
-      // Seuls le pseudo, le poste et l'équipe sont lus : le reste du compte est privé.
+      // Seuls l'id, le pseudo, le poste, l'équipe et les rôles sont lus : le reste du compte est privé.
       include: {
-        membres: { select: { pseudo: true, poste: true, equipeId: true }, orderBy: { pseudo: "asc" } },
-        equipes: { select: { id: true, nom: true }, orderBy: { nom: "asc" } },
+        membres: {
+          select: { id: true, pseudo: true, poste: true, equipeId: true, proprietaire: true },
+          orderBy: { pseudo: "asc" },
+        },
+        equipes: {
+          select: { id: true, nom: true, coachs: { select: { user: { select: { id: true, pseudo: true } } } } },
+          orderBy: { nom: "asc" },
+        },
       },
     }),
     prisma.evenement.findMany({
@@ -74,12 +80,18 @@ async function readClub(id: number): Promise<ClubDetail | null> {
     ...toSummary(club),
     members: club.membres.map((member) => ({
       ...toMember(member),
+      id: member.id,
       team: club.equipes.find((team) => team.id === member.equipeId)?.nom ?? null,
+      owner: member.proprietaire,
+      coaching: club.equipes
+        .filter((team) => team.coachs.some((coach) => coach.user.id === member.id))
+        .map((team) => team.nom),
     })),
     teams: club.equipes.map((team) => ({
       id: team.id,
       name: team.nom,
       players: club.membres.filter((member) => member.equipeId === team.id).map(toMember),
+      coaches: team.coachs.map((coach) => coach.user),
     })),
     upcoming: upcoming.map(toMatch),
     results: results.map(toMatch),

@@ -1,5 +1,6 @@
 // Page d'un club : équipes, membres, prochains matchs et derniers résultats (US-22 à US-25, #16, #33).
-// Un utilisateur connecté peut rejoindre le club et une de ses équipes (US-26).
+// Un utilisateur connecté peut rejoindre le club et une de ses équipes (US-26). Ses propriétaires
+// gèrent ses équipes et leurs coachs ; les admins nomment ses propriétaires (#87).
 // Un match ouvre son détail, avec la réservation pour un match à venir (US-15, #67).
 import { useCallback, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -10,6 +11,7 @@ import type { User } from "../shared/types";
 import { useApi } from "../shared/useApi";
 import { useEvents } from "../shared/useEvents";
 import ClubLogo from "./ClubLogo";
+import ClubMembers from "./ClubMembers";
 import ClubMembership from "./ClubMembership";
 import EventModal from "./EventModal";
 import Footer from "./Footer";
@@ -64,6 +66,14 @@ export default function ClubPage({
                 <h1 className="sb-display sb-title sb-title-3d sb-club-title mb-2">{club.name}</h1>
                 <p className="fs-5 text-body-secondary m-0">{club.planet}, district {club.district}</p>
                 {club.description ? <p className="mt-2 mb-0">{club.description}</p> : null}
+                {club.members.some((member) => member.owner) ? (
+                  <p className="mt-2 mb-0">
+                    <span className="text-body-secondary">
+                      {club.members.filter((member) => member.owner).length > 1 ? "Propriétaires" : "Propriétaire"} :{" "}
+                    </span>
+                    {club.members.filter((member) => member.owner).map((member) => member.pseudo).join(", ")}
+                  </p>
+                ) : null}
                 {sessionChecked ? (
                   <div className="mt-3">
                     <ClubMembership key={club.id} club={club} user={user} onChanged={onMembershipChange} />
@@ -84,21 +94,7 @@ export default function ClubPage({
               </div>
 
               <Panel id="membres" title={`Membres (${club.members.length})`}>
-                {club.members.length === 0 ? (
-                  <p className="text-body-secondary m-0">Ce club n'a pas encore de membres.</p>
-                ) : (
-                  <ul className="sb-club-rows list-unstyled m-0">
-                    {club.members.map((member) => (
-                      <li key={member.pseudo} className="sb-club-member d-flex align-items-center justify-content-between gap-3">
-                        <span className="d-flex flex-column">
-                          <span className="fw-bold">{member.pseudo}</span>
-                          {member.team ? <span className="small text-body-secondary">{member.team}</span> : null}
-                        </span>
-                        <span className="text-body-secondary">{member.position ?? "Sans poste"}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <ClubMembers club={club} user={user} onChanged={reload} />
               </Panel>
             </div>
           </>

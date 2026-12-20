@@ -1,0 +1,19 @@
+meta {
+  name: Set owner
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/clubs/owners
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "clubId": 1,
+    "userId": 2,
+    "owner": true
+  }
+}

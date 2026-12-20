@@ -44,6 +44,7 @@ model Equipe {
 
   club             Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
   joueurs          User[]
+  coachs           Coach[]
   evenementsHote   Evenement[] @relation("EquipeHote")
   evenementsInvite Evenement[] @relation("EquipeInvite")
 
@@ -58,6 +59,19 @@ model Poste {
 
 // poste : nom choisi dans la table Poste. server/positions.ts le met à jour quand un
 // admin renomme ou supprime ce poste.
+// Coach d'une équipe (US-31) : un membre du club de l'équipe. Un coach peut entraîner
+// plusieurs équipes et jouer dans l'une d'elles (#87). Quitter le club supprime ces lignes.
+model Coach {
+  equipeId Int
+  userId   Int
+
+  equipe Equipe @relation(fields: [equipeId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([equipeId, userId])
+}
+
+// proprietaire : propriétaire de son club (US-30), nommé par un admin. Quitter le club le retire.
 // equipeId est facultatif, et désigne toujours une équipe du club du membre (US-26).
 model User {
   id             Int     @id @default(autoincrement())
@@ -75,10 +89,12 @@ model User {
   role           Role    @default(USER)
   clubId         Int?
   equipeId       Int?
+  proprietaire   Boolean @default(false)
   poste          String?
 
   club         Club?         @relation(fields: [clubId], references: [id], onDelete: SetNull)
   equipe       Equipe?       @relation(fields: [equipeId], references: [id], onDelete: SetNull)
+  entraine     Coach[]
   reservations Reservation[]
   commandes    Commande[]
 }

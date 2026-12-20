@@ -16,6 +16,8 @@ export interface User {
   clubId: number | null;
   equipeId: number | null;
   poste: string | null;
+  /** Propriétaire de son club (#87). */
+  proprietaire: boolean;
 }
 
 export function isAdmin(user: User | null | undefined): boolean {

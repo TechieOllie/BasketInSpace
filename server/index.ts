@@ -3,6 +3,7 @@ import express from "express";
 import { changePassword, deleteAccount, updateProfile } from "./account.js";
 import { listUsers, setUserRole } from "./admin.js";
 import { getSessionUser, loginAccount, registerAccount } from "./auth.js";
+import { createTeam, deleteTeam, renameTeam, setCoaches, setOwner } from "./clubAdmin.js";
 import { getClubs } from "./clubs.js";
 import { createEvent, deleteEvent, listEvents, readEventsFilter, updateEvent } from "./events.js";
 import { requireAdmin, requireUser } from "./guards.js";
@@ -13,7 +14,6 @@ import { cancelReservation, createReservation } from "./reservations.js";
 import { sendResult } from "./respond.js";
 import { listPendingScores, listScores, setScore } from "./scores.js";
 import { clearSessionCookie, readSession } from "./session.js";
-import { createTeam, deleteTeam, renameTeam } from "./teams.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -116,21 +116,6 @@ app.delete("/api/admin/events", async (request, response) => {
   if (admin) await sendResult(response, await deleteEvent(request.body));
 });
 
-app.post("/api/admin/teams", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await createTeam(request.body));
-});
-
-app.patch("/api/admin/teams", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await renameTeam(request.body));
-});
-
-app.delete("/api/admin/teams", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await deleteTeam(request.body));
-});
-
 app.post("/api/admin/positions", async (request, response) => {
   const admin = await requireAdmin(request, response);
   if (admin) await sendResult(response, await createPosition(request.body));
@@ -176,6 +161,32 @@ app.get("/api/events", async (request, response) => {
 app.get("/api/clubs", async (request, response) => {
   const { searchParams } = new URL(request.url, "http://localhost");
   await sendResult(response, await getClubs(searchParams.get("id")));
+});
+
+// Gestion d'un club (#87) : chaque action vérifie les droits sur le club concerné.
+app.post("/api/clubs/teams", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await createTeam(user, request.body));
+});
+
+app.patch("/api/clubs/teams", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await renameTeam(user, request.body));
+});
+
+app.delete("/api/clubs/teams", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await deleteTeam(user, request.body));
+});
+
+app.put("/api/clubs/coaches", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await setCoaches(user, request.body));
+});
+
+app.patch("/api/clubs/owners", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await setOwner(user, request.body));
 });
 
 // Réservations de l'utilisateur connecté (US-18, US-19)

@@ -45,6 +45,7 @@
 .sb-club-match:hover { background: var(--sb-line); }
 .sb-club-match:focus-visible { outline: 2px solid var(--sb-cool); outline-offset: 2px; }
 .sb-club-match__text { min-width: 0; }
+.sb-club-coach-tag { color: var(--sb-text); font-weight: 700; }
 .sb-club-member, .sb-club-team__name { min-width: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 575.98px) {

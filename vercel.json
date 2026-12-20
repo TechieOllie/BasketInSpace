@@ -21,6 +21,10 @@
       "destination": "/api/admin?action=:action"
     },
     {
+      "source": "/api/clubs/:action",
+      "destination": "/api/clubs?action=:action"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

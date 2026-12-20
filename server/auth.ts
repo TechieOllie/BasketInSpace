@@ -32,6 +32,7 @@ export interface AuthUser {
   clubId?: number | null;
   equipeId?: number | null;
   poste?: string | null;
+  proprietaire?: boolean;
 }
 
 export interface ProfileInput {
@@ -67,6 +68,7 @@ export const publicUserSelect = {
   clubId: true,
   equipeId: true,
   poste: true,
+  proprietaire: true,
 } as const;
 
 export async function registerAccount(body: unknown): Promise<AuthResult> {
