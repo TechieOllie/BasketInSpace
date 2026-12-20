@@ -1,4 +1,4 @@
-// Administration (US-10, #50) : rôles des membres et liste des postes (US-28).
+// Administration (US-10, #50) : rôles des membres, liste des postes (US-28) et boutique (US-14).
 // La page n'est affichée qu'aux admins, mais c'est l'API (requireAdmin) qui fait foi.
 import { useEffect, useMemo, useState } from "react";
 import StarSky from "../shared/StarSky";
@@ -8,6 +8,7 @@ import Footer from "./Footer";
 import MemberOrb from "./MemberOrb";
 import Navbar from "./Navbar";
 import PositionsPanel from "./PositionsPanel";
+import ShopAdminPanel from "./ShopAdminPanel";
 import "./AccountPage.css";
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
@@ -78,10 +79,10 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d sb-title--long mb-3">Administration</h1>
           <p className="fs-5 text-body-secondary m-0 sb-account-lead">
-            Choisissez qui peut gérer le site, qui arbitre les matchs et quels postes sont proposés. Un arbitre
+            Choisissez qui peut gérer le site, qui arbitre les matchs, quels postes sont proposés et ce que vend la boutique. Un arbitre
             n'appartient à aucun club : il est tiré au sort à la création de chaque match et en saisit le score. Les admins gèrent aussi les événements
             depuis le calendrier, les équipes depuis la page de chaque club et les scores depuis la
-            page Scores, et pourront gérer la boutique quand cet outil sera prêt.
+            page Scores.
           </p>
         </header>
 
@@ -166,6 +167,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
         </section>
 
         <PositionsPanel />
+        <ShopAdminPanel />
       </main>
       <Footer />
     </div>

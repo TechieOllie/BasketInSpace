@@ -29,6 +29,10 @@
       "destination": "/api/scores?action=:action"
     },
     {
+      "source": "/api/shop/:action",
+      "destination": "/api/shop?action=:action"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

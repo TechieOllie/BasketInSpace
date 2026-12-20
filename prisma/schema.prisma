@@ -173,6 +173,8 @@ model Article {
   prix        Int
   stock       Int
   categorieId Int
+  // Un article déjà commandé n'est pas supprimé mais retiré de la vente (#85).
+  enVente     Boolean @default(true)
 
   categorie Categorie       @relation(fields: [categorieId], references: [id])
   lignes    LigneCommande[]

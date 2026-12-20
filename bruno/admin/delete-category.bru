@@ -1,0 +1,17 @@
+meta {
+  name: Delete category
+  type: http
+  seq: 19
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": 1
+  }
+}

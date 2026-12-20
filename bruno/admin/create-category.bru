@@ -1,0 +1,17 @@
+meta {
+  name: Create category
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/admin/categories
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Accessoires"
+  }
+}

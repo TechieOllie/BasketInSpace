@@ -1,0 +1,17 @@
+meta {
+  name: Delete article
+  type: http
+  seq: 16
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/articles
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": 1
+  }
+}

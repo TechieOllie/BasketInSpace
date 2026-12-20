@@ -15,6 +15,10 @@ import { createPosition, deletePosition, listPositions, renamePosition } from ".
 import { cancelReservation, createReservation } from "./reservations.js";
 import { sendResult } from "./respond.js";
 import { listPendingScores, listScores, setScore } from "./scores.js";
+import {
+  createArticle, createCategory, deleteArticle, deleteCategory, listCatalogue, listOrders, listShopForAdmin,
+  placeOrder, renameCategory, updateArticle,
+} from "./shop.js";
 import { clearSessionCookie, readSession } from "./session.js";
 
 export const app = express();
@@ -110,6 +114,57 @@ app.patch("/api/admin/positions", async (request, response) => {
 app.delete("/api/admin/positions", async (request, response) => {
   const admin = await requireAdmin(request, response);
   if (admin) await sendResult(response, await deletePosition(request.body));
+});
+
+// Boutique, gérée par les admins (US-14, #85)
+app.get("/api/admin/articles", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await listShopForAdmin());
+});
+
+app.post("/api/admin/articles", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await createArticle(request.body));
+});
+
+app.patch("/api/admin/articles", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await updateArticle(request.body));
+});
+
+app.delete("/api/admin/articles", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await deleteArticle(request.body));
+});
+
+app.post("/api/admin/categories", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await createCategory(request.body));
+});
+
+app.patch("/api/admin/categories", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await renameCategory(request.body));
+});
+
+app.delete("/api/admin/categories", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await deleteCategory(request.body));
+});
+
+// Boutique : catalogue public (US-12), commandes de l'utilisateur connecté (US-13)
+app.get("/api/shop", async (_request, response) => {
+  await sendResult(response, await listCatalogue());
+});
+
+app.get("/api/shop/orders", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await listOrders(user.id));
+});
+
+app.post("/api/shop/orders", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await placeOrder(user.id, request.body));
 });
 
 // Résultats des matchs, publics (US-20)

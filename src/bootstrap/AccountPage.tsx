@@ -6,7 +6,9 @@ import StarSky from "../shared/StarSky";
 import { callApi } from "../shared/api";
 import type { ClubDetail } from "../shared/clubs";
 import { isAdmin, type User } from "../shared/types";
+import type { Order } from "../shared/shop";
 import { useApi } from "../shared/useApi";
+import { OrderLines } from "./CartModal";
 import Footer from "./Footer";
 import Field from "./FormField";
 import MemberOrb from "./MemberOrb";
@@ -20,6 +22,7 @@ type Notice = { kind: "success" | "error"; text: string } | null;
 const SECTIONS = [
   { id: "informations", label: "Mes informations" },
   { id: "club", label: "Club et poste" },
+  { id: "commandes", label: "Mes commandes" },
   { id: "mot-de-passe", label: "Mot de passe" },
   { id: "suppression", label: "Supprimer le compte" },
 ];
@@ -41,7 +44,7 @@ export default function AccountPage({
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d mb-3">Mon compte</h1>
           <p className="fs-5 text-body-secondary m-0 sb-account-lead">
-            Gardez votre profil de joueur à jour, changez votre mot de passe ou supprimez votre compte.
+            Gardez votre profil de joueur à jour, retrouvez vos commandes, changez votre mot de passe ou supprimez votre compte.
           </p>
         </header>
 
@@ -51,6 +54,7 @@ export default function AccountPage({
           <div className="sb-glass border sb-account-panel">
             <ProfileSection user={user} onUserChange={onUserChange} />
             <ClubSection user={user} />
+            <OrdersSection />
             <PasswordSection />
             <DeleteSection onDeleted={() => onUserChange(null)} />
           </div>
@@ -202,6 +206,38 @@ function CurrentClub({ clubId, teamId }: { clubId: number; teamId: number | null
       {team ? `, ${team.name}` : ", sans équipe"}.{" "}
       <Link className="fw-bold text-decoration-underline" to={`/clubs/${clubId}`}>Voir la page du club</Link>
     </p>
+  );
+}
+
+// Commandes passées dans la boutique (US-13, #85), de la plus récente à la plus ancienne.
+function OrdersSection() {
+  const { data, error } = useApi<{ orders: Order[] }>("/api/shop/orders", "Impossible de charger vos commandes.");
+  return (
+    <Section id="commandes" title="Mes commandes" intro="Vos achats dans la boutique, au prix payé le jour de la commande.">
+      {error ? (
+        <p className="sb-account-result sb-account-result--error m-0" role="alert">{error}</p>
+      ) : !data ? (
+        <p className="text-body-secondary m-0">Chargement des commandes...</p>
+      ) : data.orders.length === 0 ? (
+        <p className="m-0">
+          Aucune commande pour le moment. <Link className="fw-bold text-decoration-underline" to="/boutique">Voir la boutique</Link>
+        </p>
+      ) : (
+        <ul className="list-unstyled m-0 d-grid gap-4">
+          {data.orders.map((order) => (
+            <li key={order.id}>
+              <p className="fw-bold mb-2">
+                Commande n°{order.id}{" "}
+                <span className="fw-normal text-body-secondary">
+                  du {new Date(order.createdAt).toLocaleDateString("fr", { day: "numeric", month: "long", year: "numeric" })}
+                </span>
+              </p>
+              <OrderLines order={order} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
 

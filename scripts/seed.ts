@@ -1,7 +1,7 @@
-// Remplit la base avec les clubs, équipes, lieux et événements de démonstration (#14).
+// Remplit la base avec les clubs, équipes, lieux, événements et articles de démonstration (#14, #85).
 // Usage : npm run db:seed
 // Relançable sans doublon : les clubs, équipes et lieux déjà présents sont gardés, et les
-// événements ne sont ajoutés que si le calendrier est vide.
+// événements ne sont ajoutés que si le calendrier est vide, les articles que si la boutique l'est.
 import { prisma } from "../server/prisma.js";
 
 const CLUBS = [
@@ -41,6 +41,16 @@ const EVENEMENTS = [
   { jour: 17, heure: 20, minutes: 120, titre: "BasketInSpace vs Nébuleuses d'Orion", lieu: 1, clubs: [0, 2], capacite: 200 },
   { jour: 24, heure: 15, minutes: 120, titre: "Comètes de Mars vs Satellites de Titan", lieu: 2, clubs: [1, 3], capacite: 180 },
   { jour: 31, heure: 20, minutes: 120, titre: "Satellites de Titan vs BasketInSpace", lieu: 4, clubs: [3, 0], capacite: 160 },
+];
+
+// Articles de démonstration, sans photo (la boutique affiche alors sa marque). rayon : nom de la catégorie.
+const ARTICLES = [
+  { rayon: "Ballons", nom: "Ballon lunaire", prix: 35, stock: 24, description: "Rebondit six fois plus haut en gravité lunaire." },
+  { rayon: "Ballons", nom: "Ballon d'entraînement", prix: 20, stock: 40, description: "Lesté pour garder le contrôle en apesanteur." },
+  { rayon: "Tenues", nom: "Maillot BasketInSpace", prix: 55, stock: 15, description: "Tissu respirant, compatible avec la combinaison." },
+  { rayon: "Tenues", nom: "Chaussures magnétiques", prix: 120, stock: 3, description: "Pour rester au sol quand il le faut." },
+  { rayon: "Protections", nom: "Casque de dunk", prix: 80, stock: 8, description: "Visière anti-reflets solaires." },
+  { rayon: "Matériel sportif", nom: "Panier gonflable", prix: 150, stock: 0, description: "Se déploie en trente secondes sur n'importe quelle base." },
 ];
 
 const clubIds: number[] = [];
@@ -90,5 +100,14 @@ if ((await prisma.evenement.count()) > 0) {
     });
   }
   console.log(`${CLUBS.length} clubs, ${LIEUX.length} lieux et ${EVENEMENTS.length} événements en place.`);
+}
+if ((await prisma.article.count()) > 0) {
+  console.log("La boutique contient déjà des articles : rien n'y est ajouté.");
+} else {
+  for (const { rayon, ...article } of ARTICLES) {
+    const categorie = await prisma.categorie.upsert({ where: { nom: rayon }, create: { nom: rayon }, update: {} });
+    await prisma.article.create({ data: { ...article, photoUrl: "", categorieId: categorie.id } });
+  }
+  console.log(`${ARTICLES.length} articles en place dans la boutique.`);
 }
 await prisma.$disconnect();
