@@ -1,0 +1,14 @@
+/* BasketInSpace · mentions légales (#83). */
+
+.sb-legal-lead { max-width: 46rem; }
+.sb-legal-panel { border-radius: 32px; padding: clamp(20px, 4vw, 40px); }
+.sb-legal-section > * { max-width: 52rem; }
+.sb-legal-section + .sb-legal-section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--sb-line); }
+.sb-legal-section p, .sb-legal-section li, .sb-legal-section dd { line-height: 1.6; overflow-wrap: anywhere; }
+.sb-legal-section a { color: inherit; font-weight: 700; text-decoration: underline; }
+.sb-legal-subtitle { font-size: 1rem; font-weight: 700; margin: 20px 0 8px; }
+.sb-legal-section h2 + .sb-legal-subtitle { margin-top: 0; }
+.sb-legal-section ul { padding-left: 1.2rem; }
+.sb-legal-hosts dt { font-weight: 700; }
+.sb-legal-hosts dd { margin: 0 0 12px; }
+.sb-legal-hosts dd:last-child { margin-bottom: 0; }

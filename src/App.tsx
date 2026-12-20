@@ -15,6 +15,7 @@ const ShopPage = lazy(() => loadPages().then((m) => ({ default: m.ShopPage })));
 const AccountPage = lazy(() => loadPages().then((m) => ({ default: m.AccountPage })));
 const AdminPage = lazy(() => loadPages().then((m) => ({ default: m.AdminPage })));
 const ReservationPage = lazy(() => loadPages().then((m) => ({ default: m.ReservationPage })));
+const LegalPage = lazy(() => loadPages().then((m) => ({ default: m.LegalPage })));
 import ScrollManager from "./ScrollManager";
 import { isAdmin, type User } from "./shared/types";
 
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="/clubs/:id" element={<ClubPage user={user} sessionChecked={sessionChecked} onUserChange={setUser} onLogout={onLogout} />} />
           <Route path="/scores" element={<ScoresPage user={user} onLogout={onLogout} />} />
           <Route path="/boutique" element={<ShopPage user={user} onLogout={onLogout} />} />
+          <Route path="/mentions-legales" element={<LegalPage user={user} onLogout={onLogout} />} />
           <Route path="/connexion" element={<AuthPage initialMode="login" user={user} />} />
           <Route path="/inscription" element={<AuthPage initialMode="register" user={user} />} />
           <Route
