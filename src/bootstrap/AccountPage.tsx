@@ -8,6 +8,7 @@ import { isAdmin, type User } from "../shared/types";
 import Footer from "./Footer";
 import Field from "./FormField";
 import MemberOrb from "./MemberOrb";
+import PhoneField from "./PhoneField";
 import Navbar from "./Navbar";
 import "./AuthPage.css";
 import "./AccountPage.css";
@@ -133,7 +134,7 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
           <Field idPrefix="account" label="Adresse e-mail" name="email" type="email" autoComplete="email" defaultValue={user.email} required />
         </div>
         <div className="sb-auth-row">
-          <Field idPrefix="account" label="Téléphone (facultatif)" name="telephone" type="tel" autoComplete="tel" defaultValue={user.telephone ?? ""} />
+          <PhoneField idPrefix="account" defaultValue={user.telephone ?? ""} />
           <Field
             idPrefix="account"
             label="Année de naissance (facultatif)"

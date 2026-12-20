@@ -16,7 +16,8 @@
     "db:reset": "prisma migrate reset",
     "db:seed": "tsx scripts/seed.ts",
     "db:studio": "tsx scripts/studio.ts",
-    "user:role": "tsx scripts/set-role.ts"
+    "user:role": "tsx scripts/set-role.ts",
+    "db:phones": "tsx scripts/normalize-phones.ts"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.0",

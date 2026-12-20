@@ -4,6 +4,7 @@ import StarSky from "../shared/StarSky";
 import type { User } from "../shared/types";
 import Footer from "./Footer";
 import Field from "./FormField";
+import PhoneField from "./PhoneField";
 import Navbar from "./Navbar";
 import "./AuthPage.css";
 
@@ -129,7 +130,7 @@ export default function AuthPage({
             {initialMode === "register" ? (
               <>
                 <div className="sb-auth-row">
-                  <Field label="Téléphone (facultatif)" name="telephone" type="tel" autoComplete="tel" />
+                  <PhoneField />
                   <Field
                     label="Année de naissance (facultatif)"
                     name="anneeNaissance"
