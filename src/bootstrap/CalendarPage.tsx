@@ -237,7 +237,7 @@ export default function CalendarPage({
             )}
           </div>
           <div className="d-lg-none">
-            <EventList eventsByDay={periodEvents} onSelect={setSelected} />
+            <EventList eventsByDay={periodEvents} onSelect={setSelected} user={user} />
           </div>
         </div>
       </main>

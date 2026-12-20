@@ -1,8 +1,10 @@
-// Réservations (US-18, US-19, fin de US-04) : mes réservations, puis les événements à réserver.
+// Réservations (US-18, US-19, fin de US-04) : les matchs de mon équipe (US-35), mes inscriptions
+// et réservations, puis les entraînements et les matchs qui me sont ouverts (US-34, #89).
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { groupByDay, hasStarted } from "../shared/calendarUtils";
 import StarSky from "../shared/StarSky";
 import type { ClubEvent } from "../shared/events";
+import { participation } from "../shared/participation";
 import type { User } from "../shared/types";
 import { useEvents } from "../shared/useEvents";
 import EventList from "./EventList";
@@ -22,12 +24,15 @@ export default function ReservationPage({ user, onLogout }: { user: User; onLogo
   const groups = useMemo(() => {
     const events = data?.events ?? [];
     const upcoming = events.filter((event) => !hasStarted(event));
+    const access = (event: ClubEvent) => participation(user, event).kind;
     return {
+      playing: groupByDay(upcoming.filter((event) => access(event) === "playing")),
       mine: groupByDay(upcoming.filter((event) => event.reserved)),
-      open: groupByDay(upcoming.filter((event) => !event.reserved)),
+      // Les entraînements des autres équipes et des autres clubs ne sont pas proposés.
+      open: groupByDay(upcoming.filter((event) => !event.reserved && access(event) === "open")),
       past: groupByDay(events.filter((event) => event.reserved && hasStarted(event))),
     };
-  }, [data]);
+  }, [data, user]);
 
   return (
     <div className="sb-page d-flex flex-column min-vh-100">
@@ -37,21 +42,27 @@ export default function ReservationPage({ user, onLogout }: { user: User; onLogo
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d sb-title--long mb-3">Réservations</h1>
           <p className="fs-5 text-body-secondary m-0 sb-cal-lead">
-            Retrouvez vos réservations et choisissez votre prochaine séance ou votre prochain match.
+            Retrouvez les matchs de votre équipe et vos inscriptions, et choisissez votre prochain
+            entraînement ou le prochain match où vous serez spectateur.
           </p>
         </header>
 
         {error ? <p className="sb-event-notice sb-event-notice--error" role="alert">{error}</p> : null}
         {data ? (
           <div className="d-grid gap-4">
-            <Panel id="mes-reservations" title="Mes réservations">
-              <EventList eventsByDay={groups.mine} onSelect={select} emptyText="Vous n'avez aucune réservation à venir." />
+            {user.equipeId !== null ? (
+              <Panel id="mes-matchs" title="Mes prochains matchs">
+                <EventList eventsByDay={groups.playing} onSelect={select} user={user} emptyText="Votre équipe n'a pas de match à venir." />
+              </Panel>
+            ) : null}
+            <Panel id="mes-reservations" title="Mes inscriptions et réservations">
+              <EventList eventsByDay={groups.mine} onSelect={select} user={user} emptyText="Vous n'avez aucune inscription ni réservation à venir." />
             </Panel>
-            <Panel id="a-reserver" title="Séances et matchs à venir">
-              <EventList eventsByDay={groups.open} onSelect={select} emptyText="Aucun autre événement à venir." />
+            <Panel id="a-reserver" title="Entraînements et matchs ouverts">
+              <EventList eventsByDay={groups.open} onSelect={select} user={user} emptyText="Aucun autre événement ouvert à venir." />
             </Panel>
             {groups.past.size > 0 ? (
-              <Panel id="passees" title="Réservations passées">
+              <Panel id="passees" title="Inscriptions et réservations passées">
                 <EventList eventsByDay={groups.past} onSelect={select} />
               </Panel>
             ) : null}

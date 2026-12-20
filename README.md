@@ -8,7 +8,7 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | ----------------------- | ---------------------------- | -------------------------------------------------------------- |
 | Accueil                 | `/`                          | Terminée                                                       |
 | Calendrier              | `/calendrier`                | Reliée à la base ; les admins et les coachs y gèrent les événements |
-| Réservations            | `/reservation`               | Mes réservations et événements à réserver                      |
+| Réservations            | `/reservation`               | Matchs de mon équipe, mes inscriptions et réservations, entraînements et matchs ouverts |
 | Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes et coachs (gérés par les propriétaires du club et les admins), joueurs et postes (choisis par le coach), membres et rôles, prochains matchs, résultats |
 | Scores                  | `/scores`                    | Résultats des matchs ; les admins y saisissent les scores      |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
@@ -144,8 +144,8 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `PUT /api/clubs/coaches`  | Propriétaire du club ou admin : remplace les coachs d'une équipe, choisis parmi les membres du club (`{ "teamId": 3, "userIds": [2, 5] }`) |
 | `PATCH /api/clubs/owners` | Admin : nomme un membre propriétaire de son club, ou lui retire ce rôle (`{ "clubId": 1, "userId": 2, "owner": true }`) |
 | `PATCH /api/clubs/players` | Coach de l'équipe ou admin : met un membre du club dans l'équipe (`{ "userId": 2, "teamId": 3 }`) ou l'en retire (`null`), ou lui donne un poste (`{ "userId": 2, "positionId": 1 }`) |
-| `POST /api/reservations`  | Connecté : réserve un événement à venir (`{ "id": 3 }`), refusé s'il est complet                        |
-| `DELETE /api/reservations` | Connecté : annule sa réservation (`{ "id": 3 }`)                                                       |
+| `POST /api/reservations`  | Connecté : s'inscrit à un entraînement de son équipe ou de tout son club, ou réserve une place de spectateur pour un match qu'il ne joue pas (`{ "id": 3 }`) ; refusé si c'est complet |
+| `DELETE /api/reservations` | Connecté : annule son inscription ou sa réservation (`{ "id": 3 }`)                                    |
 | `POST /api/events`        | Admin, ou coach d'une des équipes : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`). `teamIds` suit l'ordre de `clubIds` : obligatoire pour un match, facultatif pour un entraînement créé par un admin (tout le club) |
 | `PATCH /api/events`       | Admin, ou coach d'une des équipes avant et après : modifie un événement (mêmes champs, plus `id`)       |
 | `DELETE /api/events`      | Admin, ou coach d'une des équipes : supprime un événement et ses réservations (`{ "id": 3 }`)          |
@@ -193,7 +193,7 @@ L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. 
 Pour activer l'inscription sur le site déployé :
 
 1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
-2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, `20261220175029_equipes_evenements`, puis `20261220204855_proprietaires_et_coachs`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, `20261220175029_equipes_evenements`, `20261220204855_proprietaires_et_coachs`, puis `20261220230000_inscriptions_entrainements`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
 3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
 4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
 5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
@@ -220,7 +220,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   membership.ts         Rejoindre ou quitter un club, quitter son équipe (US-26)
   scores.ts             Résultats publics et saisie des scores (US-20, US-21)
   positions.ts          Liste des postes et sa gestion par un admin (US-28)
-  reservations.ts       Réserver et annuler (US-18, US-19)
+  reservations.ts       Réserver une place de match, s'inscrire à un entraînement, annuler (US-18, US-19, US-34)
   dispatch.ts           Choisit l'action d'une fonction Vercel qui gère plusieurs adresses
   guards.ts             requireUser / requireAdmin : vérifient la session et le rôle
   respond.ts            Applique le cookie de session et envoie la réponse
@@ -246,7 +246,7 @@ src/
     ClubMembership.tsx  Rejoindre ou quitter un club
     PositionsPanel.tsx  Liste des postes (admin)
     NameFormModal.tsx ConfirmModal.tsx  Modales communes : saisir un nom, confirmer une action
-    ReservationPage.tsx Réservations (/reservation)
+    ReservationPage.tsx Réservations (/reservation) : matchs de mon équipe, inscriptions, événements ouverts
     Modal.tsx           Cadre commun des modales
     ShopPage.tsx        Boutique (la liste SHOP_ITEMS est vide pour l'instant)
     AuthPage.tsx        Connexion et inscription, appelle /api/auth/...
@@ -265,6 +265,7 @@ src/
     Icons.tsx           Icônes SVG
     content.ts          Liens, règles, tuiles, pied de page (et leurs types)
     events.ts           Types du calendrier, partagés avec l'API
+    participation.ts    Ce qu'un compte peut faire pour un événement : s'inscrire, réserver, jouer (#89)
     clubs.ts            Types des clubs, partagés avec l'API
     useApi.ts           Lit une adresse de l'API
     useEvents.ts        Lit /api/events et convertit les dates en heure locale

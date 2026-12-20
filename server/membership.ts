@@ -3,6 +3,7 @@
 import { type AuthResult, isRecord, publicUserSelect } from "./auth.js";
 import { readId } from "./events.js";
 import { prisma } from "./prisma.js";
+import { cancelClosedTrainings } from "./reservations.js";
 
 // Rejoindre un club fait quitter le précédent : un membre n'en a jamais qu'un seul.
 // L'équipe est effacée dans la même requête, car elle appartient à l'ancien club.
@@ -24,6 +25,8 @@ export async function setClub(userId: number, body: unknown): Promise<AuthResult
       prisma.coach.deleteMany({
         where: { userId, ...(clubId === null ? {} : { equipe: { clubId: { not: clubId } } }) },
       }),
+      // Ses inscriptions aux entraînements à venir de l'ancien club sont annulées (#89).
+      cancelClosedTrainings(prisma, userId, { club: clubId }),
     ]);
     return await currentUser(userId);
   } catch (error: unknown) {
@@ -38,7 +41,11 @@ export async function setTeam(userId: number, body: unknown): Promise<AuthResult
   }
   try {
     // Le poste venait du coach de l'équipe : il part avec elle.
-    await prisma.user.updateMany({ where: { id: userId, equipeId: { not: null } }, data: { equipeId: null, poste: null } });
+    // Ses inscriptions aux entraînements à venir de l'équipe sont annulées (#89).
+    await prisma.$transaction([
+      prisma.user.updateMany({ where: { id: userId, equipeId: { not: null } }, data: { equipeId: null, poste: null } }),
+      cancelClosedTrainings(prisma, userId, { team: null }),
+    ]);
     return await currentUser(userId);
   } catch (error: unknown) {
     return saveError(error);

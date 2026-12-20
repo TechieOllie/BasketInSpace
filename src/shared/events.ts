@@ -40,8 +40,10 @@ export interface ClubEvent {
   description: string | null;
   capacity: number;
   spotsLeft: number;
-  /** Vrai si l'utilisateur connecté a réservé. */
+  /** Vrai si l'utilisateur connecté a réservé (un match) ou s'est inscrit (un entraînement). */
   reserved: boolean;
+  /** Pseudos des joueurs inscrits à un entraînement : seulement pour son coach et les admins (#89). */
+  signups?: string[];
 }
 
 /** Réponse de GET /api/events. */

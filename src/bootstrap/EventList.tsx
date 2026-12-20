@@ -1,16 +1,21 @@
 import type { ClubEvent } from "../shared/events";
 import { EVENT_TYPES } from "../shared/events";
 import { formatLongDate, formatTime } from "../shared/calendarUtils";
+import { participation } from "../shared/participation";
+import type { User } from "../shared/types";
 
 /** Vue liste, utilisée sur mobile à la place des grilles. */
 export default function EventList({
   eventsByDay,
   onSelect,
   emptyText = "Aucun événement sur cette période.",
+  user = null,
 }: {
   eventsByDay: Map<string, ClubEvent[]>;
   onSelect: (event: ClubEvent) => void;
   emptyText?: string;
+  /** Pour signaler les matchs que joue son équipe. */
+  user?: User | null;
 }) {
   if (eventsByDay.size === 0) {
     return <p className="text-body-secondary text-center py-5 m-0">{emptyText}</p>;
@@ -40,7 +45,9 @@ export default function EventList({
                     </span>
                   </span>
                   <span className="sb-cal-item-spots">
-                    {event.reserved ? "Réservé" : event.spotsLeft === 0 ? "Complet" : `${event.spotsLeft} place${event.spotsLeft > 1 ? "s" : ""}`}
+                    {event.reserved
+                      ? event.type === "training" ? "Inscrit" : "Réservé"
+                      : participation(user, event).kind === "playing" ? "Vous jouez" : event.spotsLeft === 0 ? "Complet" : `${event.spotsLeft} place${event.spotsLeft > 1 ? "s" : ""}`}
                   </span>
                 </button>
               </li>

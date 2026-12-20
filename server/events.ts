@@ -71,7 +71,7 @@ function toWhere(filter: EventsFilter, userId: number | null): Prisma.EvenementW
 export async function listEvents(userId: number | null, filter: EventsFilter = { kind: "all" }): Promise<ApiResult> {
   try {
     const inCalendar = filter.kind === "range" || filter.kind === "all";
-    const [rows, clubs, teams, venues, mine] = await Promise.all([
+    const [rows, clubs, teams, venues, mine, viewer] = await Promise.all([
       prisma.evenement.findMany({
         where: toWhere(filter, userId),
         include: {
@@ -89,8 +89,15 @@ export async function listEvents(userId: number | null, filter: EventsFilter = {
       userId === null
         ? []
         : prisma.reservation.findMany({ where: { userId }, select: { evenementId: true } }),
+      userId === null
+        ? null
+        : prisma.user.findUnique({
+          where: { id: userId },
+          select: { role: true, entraine: { select: { equipe: { select: { id: true, clubId: true } } } } },
+        }),
     ]);
     const reservedIds = new Set(mine.map((r) => r.evenementId));
+    const signups = await readSignups(rows, viewer);
 
     const body: EventsData = {
       events: rows.map((row): ClubEvent => ({
@@ -107,6 +114,7 @@ export async function listEvents(userId: number | null, filter: EventsFilter = {
         capacity: row.capacite,
         spotsLeft: Math.max(0, row.capacite - row._count.reservations),
         reserved: reservedIds.has(row.id),
+        ...(signups.has(row.id) ? { signups: signups.get(row.id) } : {}),
       })),
       clubs: clubs.map(toPlace),
       teams: teams.map((team) => ({ id: team.id, name: team.nom, clubId: team.clubId })),
@@ -124,6 +132,34 @@ const NOT_YOUR_EVENT = "Un coach ne planifie que les entraînements et les match
 /** Un admin, ou un coach d'une des équipes de l'événement. */
 function canPlan(user: CurrentUser, teamIds: (number | null)[]): boolean {
   return teamIds.some((teamId) => canCoach(user, teamId));
+}
+
+/**
+ * Joueurs inscrits aux entraînements (US-34), pour leur coach seulement : celui de l'équipe, ou
+ * d'une équipe du club pour un entraînement de tout le club. Un admin les voit tous.
+ */
+async function readSignups(
+  rows: { id: number; type: string; clubHoteId: number; equipeHoteId: number | null }[],
+  viewer: { role: string; entraine: { equipe: { id: number; clubId: number } }[] } | null,
+): Promise<Map<number, string[]>> {
+  if (!viewer) return new Map();
+  const teams = new Set(viewer.entraine.map((coached) => coached.equipe.id));
+  const clubs = new Set(viewer.entraine.map((coached) => coached.equipe.clubId));
+  const ids = rows
+    .filter((row) => row.type === "ENTRAINEMENT")
+    .filter((row) => viewer.role === "ADMIN" ||
+      (row.equipeHoteId === null ? clubs.has(row.clubHoteId) : teams.has(row.equipeHoteId)))
+    .map((row) => row.id);
+  if (ids.length === 0) return new Map();
+
+  const found = await prisma.reservation.findMany({
+    where: { evenementId: { in: ids } },
+    select: { evenementId: true, user: { select: { pseudo: true } } },
+    orderBy: { user: { pseudo: "asc" } },
+  });
+  const byEvent = new Map(ids.map((id): [number, string[]] => [id, []]));
+  for (const signup of found) byEvent.get(signup.evenementId)?.push(signup.user.pseudo);
+  return byEvent;
 }
 
 export async function createEvent(user: CurrentUser, body: unknown): Promise<ApiResult> {
@@ -150,7 +186,7 @@ export async function updateEvent(user: CurrentUser, body: unknown): Promise<Api
   try {
     const current = await prisma.evenement.findUnique({
       where: { id },
-      select: { equipeHoteId: true, equipeInviteId: true, _count: { select: { reservations: true } } },
+      select: { type: true, equipeHoteId: true, equipeInviteId: true, _count: { select: { reservations: true } } },
     });
     if (!current) return { status: 404, body: { error: "Événement introuvable." } };
     // Le coach doit l'être de l'événement avant la modification, et après.
@@ -178,13 +214,24 @@ export async function updateEvent(user: CurrentUser, body: unknown): Promise<Api
       ...(input.homeTeamId === null ? { equipeHote: { disconnect: true } } : {}),
       ...(input.awayTeamId === null ? { equipeInvite: { disconnect: true } } : {}),
     };
-    await prisma.evenement.update({
-      where: { id },
-      data: input.awayClubId === null
-        // Un entraînement n'a ni adversaire ni score.
-        ? { ...data, clubInvite: { disconnect: true }, scoreHote: null, scoreInvite: null }
-        : data,
-    });
+    // Les inscriptions qui ne correspondent plus à l'événement sont retirées (#89) : celles d'un
+    // entraînement devenu match, ou des joueurs qui ne sont pas de la nouvelle équipe ou du club.
+    const stale: Prisma.ReservationWhereInput | null = input.type === "MATCH"
+      ? current.type === "ENTRAINEMENT" ? { evenementId: id } : null
+      : {
+        evenementId: id,
+        NOT: { user: { clubId: input.homeClubId, ...(input.homeTeamId === null ? {} : { equipeId: input.homeTeamId }) } },
+      };
+    await prisma.$transaction([
+      prisma.evenement.update({
+        where: { id },
+        data: input.awayClubId === null
+          // Un entraînement n'a ni adversaire ni score.
+          ? { ...data, clubInvite: { disconnect: true }, scoreHote: null, scoreInvite: null }
+          : data,
+      }),
+      ...(stale ? [prisma.reservation.deleteMany({ where: stale })] : []),
+    ]);
     return { status: 200, body: { id } };
   } catch (error: unknown) {
     return saveError(error);
