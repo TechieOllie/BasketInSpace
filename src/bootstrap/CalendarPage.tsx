@@ -116,7 +116,7 @@ export default function CalendarPage({
           <h1 className="sb-display sb-title sb-title-3d mb-3">Calendrier</h1>
           <p className="fs-5 text-body-secondary m-0 sb-cal-lead">
             Entraînements et matchs à venir dans tout le système. Cliquez sur un événement pour voir
-            ses détails et réserver votre place.
+            ses détails, vous inscrire à un entraînement de votre équipe ou réserver une place de spectateur.
           </p>
           {data && (isAdmin(user) || (user?.entraine.length ?? 0) > 0) ? (
             <button type="button" className="btn btn-primary rounded-pill px-4 mt-4 sb-raised" onClick={() => setEditing("new")}>

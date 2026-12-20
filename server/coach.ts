@@ -4,7 +4,7 @@ import { isRecord } from "./auth.js";
 import { readId } from "./events.js";
 import { canCoach, type CurrentUser } from "./guards.js";
 import { prisma } from "./prisma.js";
-import { cancelClosedTrainings } from "./reservations.js";
+import { cancelClosedTrainings, cancelOwnMatchSeats } from "./reservations.js";
 import type { ApiResult } from "./respond.js";
 
 const NOT_YOUR_TEAM = "Seuls les coachs de cette équipe et les admins peuvent la composer.";
@@ -69,6 +69,8 @@ async function moveToTeam(
     });
     // Ses inscriptions aux entraînements à venir de l'ancienne équipe sont annulées (#89).
     if (moved === 1) await cancelClosedTrainings(tx, userId, { team: teamId });
+    // Et ses places de spectateur pour les matchs de sa nouvelle équipe, qu'il joue (#90).
+    if (moved === 1 && teamId !== null) await cancelOwnMatchSeats(tx, userId, teamId);
     return moved;
   });
   return count === 1 ? { status: 200, body: {} } : changedMeanwhile();

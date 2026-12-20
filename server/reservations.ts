@@ -1,7 +1,8 @@
 // Réservations de l'utilisateur connecté (US-18, US-19, #14) et inscriptions des joueurs (#89).
 // - Entraînement : inscription réservée aux joueurs de son équipe, ou aux membres du club pour un
 //   entraînement de tout le club (US-34). La capacité compte les joueurs inscrits.
-// - Match : place de spectateur. Les joueurs des deux équipes jouent sans réserver (US-35).
+// - Match : place de spectateur (US-36, #90). Les joueurs des deux équipes jouent sans réserver (US-35) ;
+//   la capacité d'un match ne compte donc que les spectateurs.
 import type { Prisma } from "../src/generated/prisma/client.js";
 import { readEventId } from "./events.js";
 import { prisma } from "./prisma.js";
@@ -119,5 +120,18 @@ export function cancelClosedTrainings(db: Db, userId: number, change: { team: nu
     : change.club === null ? {} : { clubHoteId: { not: change.club } };
   return db.reservation.deleteMany({
     where: { userId, evenement: { type: "ENTRAINEMENT", debut: { gt: new Date() }, ...scope } },
+  });
+}
+
+/**
+ * Annule les places de spectateur d'un joueur pour les matchs à venir de sa nouvelle équipe (US-36,
+ * #90) : il les joue, et ne compte pas parmi les spectateurs. Les matchs passés ne changent pas.
+ */
+export function cancelOwnMatchSeats(db: Db, userId: number, teamId: number) {
+  return db.reservation.deleteMany({
+    where: {
+      userId,
+      evenement: { type: "MATCH", debut: { gt: new Date() }, OR: [{ equipeHoteId: teamId }, { equipeInviteId: teamId }] },
+    },
   });
 }

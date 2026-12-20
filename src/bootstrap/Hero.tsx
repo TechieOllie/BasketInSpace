@@ -20,7 +20,7 @@ export default function Hero({ user = null }: { user?: User | null }) {
                 className="btn btn-primary btn-lg rounded-pill px-4 sb-raised"
                 to={user ? "/reservation" : "/connexion"}
               >
-                Réserver une séance
+                Assister à un match
               </Link>
               <Link className="btn btn-outline-secondary btn-lg rounded-pill px-4" to="/#regles">
                 Découvrir les règles
