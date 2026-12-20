@@ -363,7 +363,8 @@ En tant qu'**arbitre**, je veux enregistrer le score des matchs que j'ai arbitr�
 **Critères d'acceptation :**
 
 - Un administrateur donne et retire le rôle d'arbitre ; un arbitre est neutre et n'appartient à aucun club.
-- À la création d'un match, son arbitre est tiré au sort parmi les arbitres.
+- À la création d'un match, son arbitre est tiré au sort parmi les arbitres qui n'arbitrent pas déjà un match au même moment. S'il n'y en a aucun, le match est créé sans arbitre, et un administrateur saisira son score.
+- L'arbitre reste sur le match si ses équipes ou sa date changent.
 - Je ne peux saisir que le score des matchs terminés que j'ai arbitrés ; ce qui est vérifié côté serveur.
 
 ---
