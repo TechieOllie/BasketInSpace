@@ -85,13 +85,13 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
             <div className="d-flex align-items-baseline gap-3 flex-wrap">
               <h2 id="admin-members" className="sb-display sb-account-section__title m-0">Membres</h2>
               {users ? (
-                <p className="sb-admin-count m-0">
-                  <span className="sb-admin-count__number">{users.length}</span> inscrits, dont{" "}
-                  <span className="sb-admin-count__number">{adminCount}</span> {adminCount > 1 ? "admins" : "admin"}
+                <p className="sb-count m-0">
+                  <span className="sb-count__number">{users.length}</span> inscrits, dont{" "}
+                  <span className="sb-count__number">{adminCount}</span> {adminCount > 1 ? "admins" : "admin"}
                 </p>
               ) : null}
             </div>
-            <label className="sb-admin-search d-flex align-items-center gap-2">
+            <label className="sb-search d-flex align-items-center gap-2">
               <span aria-hidden="true">⌕</span>
               <span className="visually-hidden">Rechercher un membre</span>
               <input

@@ -208,37 +208,6 @@
   border-bottom: 1px solid var(--sb-line);
 }
 
-.sb-admin-count { color: var(--sb-muted); }
-.sb-admin-count__number {
-  color: var(--sb-text);
-  font-family: var(--sb-font-display);
-  font-weight: 700;
-}
-
-/* Recherche : même pastille que celle de la boutique */
-.sb-admin-search {
-  flex: 0 1 260px;
-  min-height: 42px;
-  padding: 0 14px;
-  border: 1px solid var(--sb-line);
-  border-radius: 999px;
-  color: var(--sb-muted);
-  font-size: 22px;
-  line-height: 1;
-}
-.sb-admin-search:focus-within { border-color: var(--sb-cool); }
-.sb-admin-search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--sb-text);
-  font: inherit;
-  font-size: 14px;
-}
-.sb-admin-search input::placeholder { color: var(--sb-muted); }
-
 .sb-admin-notice { padding-top: 16px; }
 
 .sb-admin-row {
@@ -270,7 +239,7 @@
 
 /* Mobile : l'e-mail passe sous le nom, le rôle sur sa propre ligne */
 @media (max-width: 767.98px) {
-  .sb-admin-search { flex-basis: 100%; }
+  .sb-admin-toolbar .sb-search { flex-basis: 100%; }
   .sb-admin-row { grid-template-columns: auto minmax(0, 1fr); }
   .sb-admin-row__email { grid-column: 2; margin-top: -12px !important; }
   .sb-admin-role { grid-column: 2; justify-self: start; }
