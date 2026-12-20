@@ -6,6 +6,8 @@ import { getSessionUser, loginAccount, registerAccount } from "./auth.js";
 import { getClubs } from "./clubs.js";
 import { createEvent, deleteEvent, listEvents, readEventsFilter, updateEvent } from "./events.js";
 import { requireAdmin, requireUser } from "./guards.js";
+import { setClub, setPosition, setTeam } from "./membership.js";
+import { createPosition, deletePosition, listPositions, renamePosition } from "./positions.js";
 import { prisma } from "./prisma.js";
 import { cancelReservation, createReservation } from "./reservations.js";
 import { sendResult } from "./respond.js";
@@ -66,6 +68,27 @@ app.post("/api/account/password", async (request, response) => {
   if (user) await sendResult(response, await changePassword(user.id, request.body));
 });
 
+// Club, équipe et poste de l'utilisateur connecté (US-26, US-28)
+app.patch("/api/account/club", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await setClub(user.id, request.body));
+});
+
+app.patch("/api/account/team", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await setTeam(user.id, request.body));
+});
+
+app.patch("/api/account/position", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await setPosition(user.id, request.body));
+});
+
+app.get("/api/account/positions", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await listPositions());
+});
+
 // Administration (US-10) : vérifiée côté serveur par requireAdmin.
 app.get("/api/admin/users", async (request, response) => {
   const admin = await requireAdmin(request, response);
@@ -105,6 +128,21 @@ app.patch("/api/admin/teams", async (request, response) => {
 app.delete("/api/admin/teams", async (request, response) => {
   const admin = await requireAdmin(request, response);
   if (admin) await sendResult(response, await deleteTeam(request.body));
+});
+
+app.post("/api/admin/positions", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await createPosition(request.body));
+});
+
+app.patch("/api/admin/positions", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await renamePosition(request.body));
+});
+
+app.delete("/api/admin/positions", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await deletePosition(request.body));
 });
 
 // Calendrier, public : la session sert seulement à signaler les événements réservés.

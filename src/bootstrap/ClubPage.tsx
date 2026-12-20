@@ -1,14 +1,16 @@
 // Page d'un club : équipes, membres, prochains matchs et derniers résultats (US-22 à US-25, #16, #33).
+// Un utilisateur connecté peut rejoindre le club et une de ses équipes (US-26).
 // Un match ouvre son détail, avec la réservation pour un match à venir (US-15, #67).
 import { useCallback, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import StarSky from "../shared/StarSky";
 import { formatLongDate, formatTime, toLocalDateTime } from "../shared/calendarUtils";
 import type { ClubDetail, ClubMatch } from "../shared/clubs";
-import { isAdmin, type User } from "../shared/types";
+import type { User } from "../shared/types";
 import { useApi } from "../shared/useApi";
 import { useEvents } from "../shared/useEvents";
 import ClubLogo from "./ClubLogo";
+import ClubMembership from "./ClubMembership";
 import EventModal from "./EventModal";
 import Footer from "./Footer";
 import Modal from "./Modal";
@@ -17,7 +19,18 @@ import TeamsPanel from "./TeamsPanel";
 import "./CalendarPage.css";
 import "./ClubsPage.css";
 
-export default function ClubPage({ user = null, onLogout }: { user?: User | null; onLogout?: () => void }) {
+export default function ClubPage({
+  user = null,
+  sessionChecked,
+  onUserChange,
+  onLogout,
+}: {
+  user?: User | null;
+  /** false tant qu'on ne sait pas si le visiteur est connecté. */
+  sessionChecked: boolean;
+  onUserChange: (user: User) => void;
+  onLogout?: () => void;
+}) {
   const { id = "" } = useParams();
   const { data, error, reload } = useApi<{ club: ClubDetail }>(
     `/api/clubs?id=${encodeURIComponent(id)}`,
@@ -25,6 +38,11 @@ export default function ClubPage({ user = null, onLogout }: { user?: User | null
   );
   const club = data?.club;
   const [matchId, setMatchId] = useState<number | null>(null);
+  // Après un changement de club ou d'équipe : le profil, puis la liste des membres.
+  const onMembershipChange = async (updated: User) => {
+    onUserChange(updated);
+    await reload();
+  };
   const closeMatch = useCallback(() => setMatchId(null), []);
 
   return (
@@ -46,12 +64,17 @@ export default function ClubPage({ user = null, onLogout }: { user?: User | null
                 <h1 className="sb-display sb-title sb-title-3d sb-club-title mb-2">{club.name}</h1>
                 <p className="fs-5 text-body-secondary m-0">{club.planet}, district {club.district}</p>
                 {club.description ? <p className="mt-2 mb-0">{club.description}</p> : null}
+                {sessionChecked ? (
+                  <div className="mt-3">
+                    <ClubMembership key={club.id} club={club} user={user} onChanged={onMembershipChange} />
+                  </div>
+                ) : null}
               </div>
             </header>
 
             <div className="sb-club-layout">
               <div className="d-grid gap-4">
-                <TeamsPanel club={club} admin={isAdmin(user)} onChanged={reload} />
+                <TeamsPanel key={club.id} club={club} user={user} onChanged={reload} onMembershipChange={onMembershipChange} />
                 <Panel id="prochains-matchs" title="Prochains matchs">
                   <MatchList matches={club.upcoming} emptyText="Aucun match prévu pour le moment." onSelect={setMatchId} />
                 </Panel>

@@ -21,6 +21,12 @@ export interface ClubMember extends TeamPlayer {
   team: string | null;
 }
 
+/** Un poste de la liste gérée par les admins (US-28). */
+export interface Position {
+  id: number;
+  name: string;
+}
+
 export interface ClubTeam {
   id: number;
   name: string;

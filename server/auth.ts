@@ -29,6 +29,9 @@ export interface AuthUser {
   planete?: string;
   district?: string;
   role?: Role;
+  clubId?: number | null;
+  equipeId?: number | null;
+  poste?: string | null;
 }
 
 export interface ProfileInput {
@@ -61,6 +64,9 @@ export const publicUserSelect = {
   planete: true,
   district: true,
   role: true,
+  clubId: true,
+  equipeId: true,
+  poste: true,
 } as const;
 
 export async function registerAccount(body: unknown): Promise<AuthResult> {

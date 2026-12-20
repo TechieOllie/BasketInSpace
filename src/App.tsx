@@ -66,7 +66,7 @@ export default function App() {
           <Route path="/" element={<HomePage user={user} onLogout={onLogout} />} />
           <Route path="/calendrier" element={<CalendarPage user={user} onLogout={onLogout} />} />
           <Route path="/clubs" element={<ClubsPage user={user} onLogout={onLogout} />} />
-          <Route path="/clubs/:id" element={<ClubPage user={user} onLogout={onLogout} />} />
+          <Route path="/clubs/:id" element={<ClubPage user={user} sessionChecked={sessionChecked} onUserChange={setUser} onLogout={onLogout} />} />
           <Route path="/boutique" element={<ShopPage user={user} onLogout={onLogout} />} />
           <Route path="/connexion" element={<AuthPage initialMode="login" user={user} />} />
           <Route path="/inscription" element={<AuthPage initialMode="register" user={user} />} />
