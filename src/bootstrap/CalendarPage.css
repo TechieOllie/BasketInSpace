@@ -187,6 +187,8 @@
 }
 .sb-modal-info dt { font-weight: 400; color: var(--sb-muted); }
 .sb-modal-info dd { margin: 0; font-weight: 700; }
+.sb-modal .sb-modal-link { color: inherit; text-decoration: underline; text-decoration-color: var(--sb-muted); text-underline-offset: 3px; }
+.sb-modal .sb-modal-link:hover { color: var(--sb-accent); text-decoration-color: currentColor; }
 
 .sb-modal :where(a, button):focus-visible,
 .sb-cal-panel :where(button, select):focus-visible { outline: 2px solid var(--sb-cool); outline-offset: 3px; }
