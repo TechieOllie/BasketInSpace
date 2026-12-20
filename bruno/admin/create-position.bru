@@ -1,0 +1,17 @@
+meta {
+  name: Create position
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/admin/positions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Coach"
+  }
+}

@@ -48,6 +48,14 @@ model Equipe {
   @@unique([clubId, nom])
 }
 
+// Postes proposés aux membres, gérés par les admins (US-28).
+model Poste {
+  id  Int    @id @default(autoincrement())
+  nom String @unique
+}
+
+// poste : nom choisi dans la table Poste. server/positions.ts le met à jour quand un
+// admin renomme ou supprime ce poste.
 // equipeId est facultatif, et désigne toujours une équipe du club du membre (US-26).
 model User {
   id             Int     @id @default(autoincrement())

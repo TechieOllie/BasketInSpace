@@ -1,0 +1,17 @@
+meta {
+  name: Choose position
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/account/position
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "positionId": 1
+  }
+}

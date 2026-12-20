@@ -1,0 +1,17 @@
+meta {
+  name: Delete position
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/positions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": 1
+  }
+}

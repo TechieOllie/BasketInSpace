@@ -12,6 +12,10 @@ export interface User {
   planete: string;
   district: string;
   role: Role;
+  /** Club, équipe et poste (US-26, US-28) : null si aucun. */
+  clubId: number | null;
+  equipeId: number | null;
+  poste: string | null;
 }
 
 export function isAdmin(user: User | null | undefined): boolean {

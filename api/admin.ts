@@ -1,9 +1,10 @@
-// /api/admin/users, /api/admin/events et /api/admin/teams, réservés aux admins
+// /api/admin/ suivi de users, events, teams ou positions, réservés aux admins
 import type { ApiRequest, ApiResponse } from "../server/http.js";
 import { listUsers, setUserRole } from "../server/admin.js";
 import { type Actions, dispatch } from "../server/dispatch.js";
 import { createEvent, deleteEvent, updateEvent } from "../server/events.js";
 import { requireAdmin } from "../server/guards.js";
+import { createPosition, deletePosition, renamePosition } from "../server/positions.js";
 import { type ApiResult, sendResult } from "../server/respond.js";
 import { createTeam, deleteTeam, renameTeam } from "../server/teams.js";
 
@@ -25,6 +26,11 @@ const ACTIONS: Actions = {
     POST: forAdmin((_adminId, body) => createTeam(body)),
     PATCH: forAdmin((_adminId, body) => renameTeam(body)),
     DELETE: forAdmin((_adminId, body) => deleteTeam(body)),
+  },
+  positions: {
+    POST: forAdmin((_adminId, body) => createPosition(body)),
+    PATCH: forAdmin((_adminId, body) => renamePosition(body)),
+    DELETE: forAdmin((_adminId, body) => deletePosition(body)),
   },
 };
 

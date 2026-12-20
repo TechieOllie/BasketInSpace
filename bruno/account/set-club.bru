@@ -1,0 +1,17 @@
+meta {
+  name: Join club
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/account/club
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "clubId": 1
+  }
+}

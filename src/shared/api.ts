@@ -1,5 +1,5 @@
 // Appel JSON vers l'API, avec un message d'erreur lisible en cas d'échec.
-type ApiCall<T> = { ok: true; data: T } | { ok: false; error?: string };
+export type ApiCall<T> = { ok: true; data: T } | { ok: false; error?: string };
 
 export async function callApi<T = unknown>(url: string, method: string, body?: unknown): Promise<ApiCall<T>> {
   try {
