@@ -18,6 +18,8 @@ interface EventInput {
   capacity: number;
   homeClubId: number;
   awayClubId: number | null;
+  homeTeamId: number | null;
+  awayTeamId: number | null;
   venue: { id: number } | { nom: string; planete: string; district: string };
 }
 
@@ -66,13 +68,20 @@ function toWhere(filter: EventsFilter, userId: number | null): Prisma.EvenementW
 
 export async function listEvents(userId: number | null, filter: EventsFilter = { kind: "all" }): Promise<ApiResult> {
   try {
-    const [rows, clubs, venues, mine] = await Promise.all([
+    const inCalendar = filter.kind === "range" || filter.kind === "all";
+    const [rows, clubs, teams, venues, mine] = await Promise.all([
       prisma.evenement.findMany({
         where: toWhere(filter, userId),
-        include: { lieu: true, _count: { select: { reservations: true } } },
+        include: {
+          lieu: true,
+          equipeHote: { select: { id: true, nom: true } },
+          equipeInvite: { select: { id: true, nom: true } },
+          _count: { select: { reservations: true } },
+        },
         orderBy: { debut: "asc" },
       }),
       prisma.club.findMany({ orderBy: { nom: "asc" } }),
+      inCalendar ? prisma.equipe.findMany({ orderBy: { nom: "asc" } }) : [],
       // Les lieux ne servent qu'au formulaire des admins, absent du détail seul.
       filter.kind === "one" ? [] : prisma.lieu.findMany({ orderBy: { nom: "asc" } }),
       userId === null
@@ -90,12 +99,15 @@ export async function listEvents(userId: number | null, filter: EventsFilter = {
         end: row.fin.toISOString(),
         venue: toPlace(row.lieu),
         clubIds: row.clubInviteId === null ? [row.clubHoteId] : [row.clubHoteId, row.clubInviteId],
+        teams: (row.clubInviteId === null ? [row.equipeHote] : [row.equipeHote, row.equipeInvite])
+          .map((team) => team && { id: team.id, name: team.nom }),
         description: row.description,
         capacity: row.capacite,
         spotsLeft: Math.max(0, row.capacite - row._count.reservations),
         reserved: reservedIds.has(row.id),
       })),
       clubs: clubs.map(toPlace),
+      teams: teams.map((team) => ({ id: team.id, name: team.nom, clubId: team.clubId })),
       venues: venues.map(toPlace),
     };
     return { status: 200, body };
@@ -110,6 +122,8 @@ export async function createEvent(body: unknown): Promise<ApiResult> {
   if (typeof input === "string") return { status: 400, body: { error: input } };
 
   try {
+    const teamError = await checkTeams(input);
+    if (teamError) return { status: 400, body: { error: teamError } };
     const created = await prisma.evenement.create({ data: await toEventData(input), select: { id: true } });
     return { status: 201, body: { id: created.id } };
   } catch (error: unknown) {
@@ -138,7 +152,15 @@ export async function updateEvent(body: unknown): Promise<ApiResult> {
       };
     }
 
-    const data = await toEventData(input);
+    const teamError = await checkTeams(input);
+    if (teamError) return { status: 400, body: { error: teamError } };
+
+    const data = {
+      ...await toEventData(input),
+      // Une équipe non précisée remplace celle qui était enregistrée.
+      ...(input.homeTeamId === null ? { equipeHote: { disconnect: true } } : {}),
+      ...(input.awayTeamId === null ? { equipeInvite: { disconnect: true } } : {}),
+    };
     await prisma.evenement.update({
       where: { id },
       data: input.awayClubId === null
@@ -201,17 +223,39 @@ function parseEventInput(body: unknown): EventInput | string {
   const clubIds = Array.isArray(body.clubIds) ? body.clubIds.map(readId) : [];
   const [homeClubId, awayClubId = null] = clubIds;
   if (!homeClubId || clubIds.length !== (isMatch ? 2 : 1) || clubIds.includes(null)) {
-    return isMatch ? "Un match oppose deux équipes." : "Un entraînement concerne une seule équipe.";
+    return isMatch ? "Un match oppose deux équipes." : "Un entraînement concerne un seul club.";
   }
-  if (homeClubId === awayClubId) return "Un match oppose deux équipes différentes.";
+  if (homeClubId === awayClubId) return "Un match oppose deux équipes de clubs différents.";
+
+  // Dans le même ordre que clubIds. Obligatoires pour un match, facultatives pour un entraînement.
+  const given: unknown[] = Array.isArray(body.teamIds) ? body.teamIds : [];
+  const teamIds = clubIds.map((_club, index) => readId(given[index]));
+  if (given.length > clubIds.length || given.some((value) => value !== null && readId(value) === null)) {
+    return "Équipe invalide.";
+  }
+  if (isMatch && teamIds.includes(null)) return "Choisissez les deux équipes du match.";
+  const [homeTeamId, awayTeamId = null] = teamIds;
 
   const venue = readVenue(body);
   if (!venue) return "Choisissez un lieu, ou donnez le nom, la planète et le district du nouveau.";
 
   return {
     type: isMatch ? "MATCH" : "ENTRAINEMENT",
-    title, description, start, end, capacity, homeClubId, awayClubId, venue,
+    title, description, start, end, capacity, homeClubId, awayClubId, homeTeamId, awayTeamId, venue,
   };
+}
+
+// Chaque équipe doit appartenir au club qui joue de son côté.
+async function checkTeams(input: EventInput): Promise<string | null> {
+  const sides = [[input.homeTeamId, input.homeClubId], [input.awayTeamId, input.awayClubId]]
+    .filter(([teamId]) => teamId !== null);
+  if (sides.length === 0) return null;
+
+  const teams = await prisma.equipe.findMany({
+    where: { OR: sides.map(([id, clubId]) => ({ id: id ?? 0, clubId: clubId ?? 0 })) },
+    select: { id: true },
+  });
+  return teams.length === sides.length ? null : "Cette équipe n'existe plus ou n'appartient pas à ce club.";
 }
 
 // Un lieu existant (venueId) ou un nouveau (newVenue), créé avec l'événement.
@@ -244,6 +288,8 @@ async function toEventData(input: EventInput) {
     capacite: input.capacity,
     clubHote: { connect: { id: input.homeClubId } },
     ...(input.awayClubId === null ? {} : { clubInvite: { connect: { id: input.awayClubId } } }),
+    ...(input.homeTeamId === null ? {} : { equipeHote: { connect: { id: input.homeTeamId } } }),
+    ...(input.awayTeamId === null ? {} : { equipeInvite: { connect: { id: input.awayTeamId } } }),
     lieu: "id" in input.venue ? { connect: input.venue } : { create: input.venue },
   } satisfies Prisma.EvenementCreateInput;
 }
@@ -264,7 +310,7 @@ function saveError(error: unknown): ApiResult {
     return { status: 409, body: { error: "Un lieu porte déjà ce nom : choisissez-le dans la liste." } };
   }
   if (isRecord(error) && error.code === "P2025") {
-    return { status: 400, body: { error: "Le club, le lieu ou l'événement n'existe plus." } };
+    return { status: 400, body: { error: "Le club, l'équipe, le lieu ou l'événement n'existe plus." } };
   }
   console.error("Erreur lors de l'enregistrement de l'événement :", error);
   return { status: 500, body: { error: "Impossible d'enregistrer l'événement." } };

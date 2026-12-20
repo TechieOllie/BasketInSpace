@@ -14,6 +14,8 @@ const matchSelect = {
   lieu: { select: { nom: true, planete: true } },
   clubHote: { select: { nom: true } },
   clubInvite: { select: { nom: true } },
+  equipeHote: { select: { nom: true } },
+  equipeInvite: { select: { nom: true } },
 } as const satisfies Prisma.EvenementSelect;
 
 type MatchRow = Prisma.EvenementGetPayload<{ select: typeof matchSelect }>;
@@ -107,6 +109,8 @@ function toMatch(row: MatchRow): ClubMatch {
     planet: row.lieu.planete,
     home: row.clubHote.nom,
     away: row.clubInvite?.nom ?? null,
+    homeTeam: row.equipeHote?.nom ?? null,
+    awayTeam: row.equipeInvite?.nom ?? null,
     score: row.scoreHote === null || row.scoreInvite === null ? null : [row.scoreHote, row.scoreInvite],
   };
 }

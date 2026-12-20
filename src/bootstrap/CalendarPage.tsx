@@ -44,6 +44,7 @@ export default function CalendarPage({
   const [anchor, setAnchor] = useState(today);
   const [activeTypes, setActiveTypes] = useState<EventType[]>(ALL_TYPES);
   const [clubId, setClubId] = useState<number | null>(null);
+  const [teamId, setTeamId] = useState<number | null>(null);
   // Seulement les jours de la grille affichée (42 en vue mois, 7 en vue semaine).
   const periodQuery = useMemo(() => {
     const days = view === "week" ? getWeekDays(anchor) : getMonthGrid(anchor);
@@ -66,14 +67,21 @@ export default function CalendarPage({
     setSelectedId(id);
   };
 
+  const clubTeams = useMemo(
+    () => (data?.teams ?? []).filter((team) => team.clubId === clubId),
+    [data, clubId],
+  );
+  // Une équipe supprimée entre-temps ne doit pas laisser un filtre invisible.
+  const activeTeamId = clubTeams.some((team) => team.id === teamId) ? teamId : null;
+
   const eventsByDay = useMemo(
     () =>
       groupByDay(
         (data?.events ?? []).filter(
-          (e) => activeTypes.includes(e.type) && (clubId === null || e.clubIds.includes(clubId)),
+          (e) => activeTypes.includes(e.type) && concerns(e, clubId, activeTeamId),
         ),
       ),
-    [data, activeTypes, clubId],
+    [data, activeTypes, clubId, activeTeamId],
   );
 
   // Pour la liste mobile : seulement les jours de la période affichée.
@@ -177,19 +185,39 @@ export default function CalendarPage({
               })}
             </div>
 
-            <select
-              className="form-select rounded-pill sb-cal-select"
-              value={clubId ?? ""}
-              onChange={(e) => setClubId(e.target.value === "" ? null : Number(e.target.value))}
-              aria-label="Filtrer par club"
-            >
-              <option value="">Tous les clubs</option>
-              {(data?.clubs ?? []).map((club) => (
-                <option key={club.id} value={club.id}>
-                  {club.name} ({club.planet})
+            <div className="d-flex flex-wrap gap-2">
+              <select
+                className="form-select rounded-pill sb-cal-select"
+                value={clubId ?? ""}
+                onChange={(e) => {
+                  setClubId(e.target.value === "" ? null : Number(e.target.value));
+                  setTeamId(null);
+                }}
+                aria-label="Filtrer par club"
+              >
+                <option value="">Tous les clubs</option>
+                {(data?.clubs ?? []).map((club) => (
+                  <option key={club.id} value={club.id}>
+                    {club.name} ({club.planet})
+                  </option>
+                ))}
+              </select>
+              {/* Les équipes de deux clubs peuvent avoir le même nom : on choisit d'abord le club. */}
+              <select
+                className="form-select rounded-pill sb-cal-select"
+                value={activeTeamId ?? ""}
+                onChange={(e) => setTeamId(e.target.value === "" ? null : Number(e.target.value))}
+                aria-label="Filtrer par équipe"
+                disabled={clubTeams.length === 0}
+              >
+                <option value="">
+                  {clubId === null ? "Équipe : choisir un club" : clubTeams.length === 0 ? "Aucune équipe" : "Toutes les équipes"}
                 </option>
-              ))}
-            </select>
+                {clubTeams.map((team) => (
+                  <option key={team.id} value={team.id}>{team.name}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {error ? <p className="sb-event-notice sb-event-notice--error" role="alert">{error}</p> : null}
@@ -232,6 +260,7 @@ export default function CalendarPage({
           event={editing === "new" ? null : editing}
           defaultDay={anchor}
           clubs={data.clubs}
+          teams={data.teams}
           venues={data.venues}
           onClose={closeForm}
           onSaved={onSaved}
@@ -239,6 +268,15 @@ export default function CalendarPage({
       ) : null}
     </div>
   );
+}
+
+/** Filtre par club et par équipe (US-16). Un entraînement de tout le club concerne aussi ses équipes. */
+function concerns(event: ClubEvent, clubId: number | null, teamId: number | null): boolean {
+  if (clubId === null) return true;
+  const side = event.clubIds.indexOf(clubId);
+  if (side === -1) return false;
+  const team = event.teams[side];
+  return teamId === null || (team ? team.id === teamId : event.type === "training");
 }
 
 function Chevron({ dir }: { dir: "left" | "right" }) {

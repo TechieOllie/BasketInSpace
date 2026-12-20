@@ -42,8 +42,10 @@ model Equipe {
   nom    String
   clubId Int
 
-  club    Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  joueurs User[]
+  club             Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  joueurs          User[]
+  evenementsHote   Evenement[] @relation("EquipeHote")
+  evenementsInvite Evenement[] @relation("EquipeInvite")
 
   @@unique([clubId, nom])
 }
@@ -92,24 +94,31 @@ model Lieu {
   evenements Evenement[]
 }
 
-// Match : clubHote reçoit clubInvite. Entraînement : clubHote seul.
+// Match : l'équipe de clubHote reçoit celle de clubInvite. Entraînement : clubHote seul, et
+// equipeHote si la séance est réservée à une équipe (null : tout le club).
+// Un match a toujours deux équipes à l'enregistrement (server/events.ts) ; elles ne sont null
+// que pour un match plus ancien que les équipes, ou si l'équipe a été supprimée depuis.
 model Evenement {
-  id           Int           @id @default(autoincrement())
-  type         TypeEvenement
-  titre        String
-  description  String?
-  debut        DateTime
-  fin          DateTime
-  lieuId       Int
-  capacite     Int
-  clubHoteId   Int
-  clubInviteId Int?
-  scoreHote    Int?
-  scoreInvite  Int?
+  id             Int           @id @default(autoincrement())
+  type           TypeEvenement
+  titre          String
+  description    String?
+  debut          DateTime
+  fin            DateTime
+  lieuId         Int
+  capacite       Int
+  clubHoteId     Int
+  clubInviteId   Int?
+  equipeHoteId   Int?
+  equipeInviteId Int?
+  scoreHote      Int?
+  scoreInvite    Int?
 
   lieu         Lieu          @relation(fields: [lieuId], references: [id])
   clubHote     Club          @relation("ClubHote", fields: [clubHoteId], references: [id])
   clubInvite   Club?         @relation("ClubInvite", fields: [clubInviteId], references: [id], onDelete: SetNull)
+  equipeHote   Equipe?       @relation("EquipeHote", fields: [equipeHoteId], references: [id], onDelete: SetNull)
+  equipeInvite Equipe?       @relation("EquipeInvite", fields: [equipeInviteId], references: [id], onDelete: SetNull)
   reservations Reservation[]
 }
 

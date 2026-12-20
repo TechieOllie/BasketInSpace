@@ -30,7 +30,10 @@ export default function EventModal({
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState<"cancel" | "delete" | null>(null);
 
-  const eventClubs = event.clubIds.flatMap((id) => clubs.find((club) => club.id === id) ?? []);
+  const eventClubs = event.clubIds.flatMap((id, index) => {
+    const club = clubs.find((item) => item.id === id);
+    return club ? [{ ...club, team: event.teams[index] ?? null }] : [];
+  });
   const full = event.spotsLeft === 0;
   const past = hasStarted(event);
   const booked = event.capacity - event.spotsLeft;
@@ -106,6 +109,7 @@ export default function EventModal({
               <span key={club.id}>
                 {index > 0 ? " vs " : null}
                 <Link className="sb-modal-link" to={`/clubs/${club.id}`} onClick={onClose}>{club.name}</Link>
+                {club.team ? <span className="fw-normal text-body-secondary"> ({club.team.name})</span> : null}
               </span>
             ))}
           </dd>
