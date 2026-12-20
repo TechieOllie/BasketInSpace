@@ -157,7 +157,7 @@ export default function EventFormModal({
               <option value={NEW_VENUE}>+ Ajouter un lieu</option>
             </select>
           </div>
-          <Field idPrefix="event" label="Capacité" name="capacity" type="number" min={1} max={100000} defaultValue={event?.capacity ?? 12} required />
+          <Field idPrefix="event" label={isMatch ? "Places de spectateur" : "Joueurs maximum"} name="capacity" type="number" min={1} max={100000} defaultValue={event?.capacity ?? 12} required />
         </div>
 
         {venue === NEW_VENUE ? (

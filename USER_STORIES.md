@@ -53,6 +53,8 @@ En tant qu'**utilisateur**, je veux un bouton « Réserver une séance/match » 
 
 - Si je ne suis pas connecté, le bouton me redirige vers la page de connexion.
 
+> Révisée (#90) : le bouton s'appelle « Réserver ou s'inscrire », pour les places de spectateur (US-36) et les inscriptions aux entraînements (US-34).
+
 ### US-05 – Mode clair/sombre
 
 En tant qu'**utilisateur**, je veux basculer entre un mode clair et un mode sombre, afin d'avoir un affichage confortable pour mes yeux.

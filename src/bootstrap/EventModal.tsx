@@ -1,4 +1,4 @@
-// Détails d'un événement (US-15), réservation d'une place de match (US-18, US-19), inscription à un
+// Détails d'un événement (US-15), place de spectateur pour un match (US-18, US-19, US-36), inscription à un
 // entraînement de son équipe et liste des inscrits pour le coach (US-34, #89), actions des admins (US-17).
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -62,7 +62,7 @@ export default function EventModal({
           kind: "success",
           text: training
             ? reserve ? "Inscription confirmée. Votre coach sait que vous venez." : "Inscription annulée."
-            : reserve ? "Réservation confirmée. À bientôt dans les tribunes !" : "Réservation annulée.",
+            : reserve ? "Place de spectateur réservée. À bientôt dans les tribunes !" : "Place de spectateur annulée.",
         }
         : { kind: "error", text: result.error ?? "L'opération a échoué. Réessayez." },
     );
@@ -122,7 +122,7 @@ export default function EventModal({
               </span>
             ))}
           </dd>
-          <dt>Places</dt>
+          <dt>{training ? "Places" : "Places de spectateur"}</dt>
           <dd>
             {full ? (
               <span className="sb-accent-text">Complet</span>
@@ -157,7 +157,7 @@ export default function EventModal({
           <>
             <p className="m-0 me-auto small">
               {confirming === "cancel"
-                ? training ? "Annuler votre inscription ?" : "Annuler votre réservation ?"
+                ? training ? "Annuler votre inscription ?" : "Annuler votre place de spectateur ?"
                 : booked > 0
                   ? `Supprimer l'événement et ses ${booked} ${training ? "inscription" : "réservation"}(s) ?`
                   : "Supprimer cet événement ?"}
@@ -189,12 +189,12 @@ export default function EventModal({
             {past ? (
               <span className="text-body-secondary">
                 {event.reserved
-                  ? training ? "Vous étiez inscrit" : "Vous aviez réservé"
+                  ? training ? "Vous étiez inscrit" : "Vous aviez une place de spectateur"
                   : access.kind === "playing" ? "Votre équipe a joué ce match" : training ? "Inscriptions closes" : "Réservations closes"}
               </span>
             ) : event.reserved ? (
               <button key="cancel" type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => askConfirmation("cancel")}>
-                {training ? "Me désinscrire" : "Annuler ma réservation"}
+                {training ? "Me désinscrire" : "Annuler ma place"}
               </button>
             ) : access.kind === "playing" ? (
               <span className="fw-bold sb-accent-text">Vous jouez ce match</span>
@@ -206,7 +206,7 @@ export default function EventModal({
               </button>
             ) : user ? (
               <button key="book" type="button" className="btn btn-primary rounded-pill px-4 sb-raised" disabled={pending} onClick={() => setReserved(true)}>
-                {pending ? "Enregistrement..." : training ? "M'inscrire" : "Réserver ma place"}
+                {pending ? "Enregistrement..." : training ? "M'inscrire" : "Réserver une place de spectateur"}
               </button>
             ) : (
               // US-04 : sans utilisateur connecté, réserver renvoie vers /connexion.

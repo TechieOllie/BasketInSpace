@@ -77,7 +77,7 @@ export default function Navbar({
                 <Link className="text-nowrap" to="/connexion">Connexion / Inscription</Link>
               )}
               <Link className="btn btn-primary rounded-pill px-4 px-xl-3 px-xxl-4 text-nowrap sb-raised" to={reserveHref}>
-                Réserver une séance/match
+                Réserver ou s'inscrire
               </Link>
             </div>
           </div>

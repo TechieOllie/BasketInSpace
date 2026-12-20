@@ -214,10 +214,14 @@ export async function updateEvent(user: CurrentUser, body: unknown): Promise<Api
       ...(input.homeTeamId === null ? { equipeHote: { disconnect: true } } : {}),
       ...(input.awayTeamId === null ? { equipeInvite: { disconnect: true } } : {}),
     };
-    // Les inscriptions qui ne correspondent plus à l'événement sont retirées (#89) : celles d'un
-    // entraînement devenu match, ou des joueurs qui ne sont pas de la nouvelle équipe ou du club.
-    const stale: Prisma.ReservationWhereInput | null = input.type === "MATCH"
-      ? current.type === "ENTRAINEMENT" ? { evenementId: id } : null
+    // Les réservations qui ne correspondent plus à l'événement sont retirées : les inscriptions
+    // d'un entraînement devenu match, ou des joueurs qui ne sont pas de sa nouvelle équipe ou de son
+    // club (#89) ; pour un match, les places des joueurs de ses équipes, qui ne sont pas spectateurs (#90).
+    const playingTeams = [input.homeTeamId, input.awayTeamId].filter((teamId) => teamId !== null);
+    const stale: Prisma.ReservationWhereInput = input.type === "MATCH"
+      ? current.type === "ENTRAINEMENT"
+        ? { evenementId: id }
+        : { evenementId: id, user: { equipeId: { in: playingTeams } } }
       : {
         evenementId: id,
         NOT: { user: { clubId: input.homeClubId, ...(input.homeTeamId === null ? {} : { equipeId: input.homeTeamId }) } },
@@ -230,7 +234,7 @@ export async function updateEvent(user: CurrentUser, body: unknown): Promise<Api
           ? { ...data, clubInvite: { disconnect: true }, scoreHote: null, scoreInvite: null }
           : data,
       }),
-      ...(stale ? [prisma.reservation.deleteMany({ where: stale })] : []),
+      prisma.reservation.deleteMany({ where: stale }),
     ]);
     return { status: 200, body: { id } };
   } catch (error: unknown) {

@@ -46,7 +46,7 @@ export default function EventList({
                   </span>
                   <span className="sb-cal-item-spots">
                     {event.reserved
-                      ? event.type === "training" ? "Inscrit" : "Réservé"
+                      ? event.type === "training" ? "Inscrit" : "Spectateur"
                       : participation(user, event).kind === "playing" ? "Vous jouez" : event.spotsLeft === 0 ? "Complet" : `${event.spotsLeft} place${event.spotsLeft > 1 ? "s" : ""}`}
                   </span>
                 </button>
