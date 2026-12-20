@@ -3,8 +3,16 @@
 **Rôles :**
 
 - **Visiteur** : personne non connectée
-- **Utilisateur** : joueur ou membre inscrit
+- **Utilisateur** : personne inscrite et connectée
 - **Administrateur** : gestionnaire du site
+
+Rôles dans les clubs et la fédération (#86) :
+
+- **Propriétaire** : gère un club, ses équipes et leurs coachs
+- **Coach** : compose une ou plusieurs équipes de son club et planifie leurs événements
+- **Joueur** : membre d'une équipe
+- **Arbitre** : neutre, saisit le score des matchs qu'il arbitre
+- **Spectateur** : utilisateur qui réserve une place pour assister à un match
 
 ---
 
@@ -189,6 +197,8 @@ En tant qu'**utilisateur connecté**, je veux réserver une place à un entraîn
 - Une réservation est impossible si l'événement est complet.
 - Une confirmation s'affiche après la réservation.
 
+> Révisée (#86) : les entraînements sont réservés aux joueurs concernés (US-34), et les matchs ouverts aux spectateurs (US-36). Les réservations d'entraînement déjà faites sont supprimées.
+
 ### US-19 – Gérer mes réservations (#14)
 
 En tant qu'**utilisateur**, je veux voir et annuler mes réservations, afin de m'organiser.
@@ -205,6 +215,8 @@ En tant que **visiteur**, je veux voir les scores des matchs passés, afin de su
 ### US-21 – Saisir les scores (admin) (#15)
 
 En tant qu'**administrateur**, je veux enregistrer le score d'un match terminé, afin que les résultats soient publiés.
+
+> Révisée (#86) : l'arbitre du match saisit son score (US-37) ; les administrateurs gardent cette saisie, par exemple pour un match sans arbitre.
 
 ### US-22 – Parcourir les clubs (#16)
 
@@ -242,15 +254,17 @@ En tant que **visiteur**, je veux voir les équipes d'un club sur sa page, afin 
 - Chaque équipe affiche son nom et ses joueurs.
 - Pour chaque joueur, seuls le pseudo et le poste sont affichés.
 
-### US-26 – Rejoindre un club et une équipe
+### US-26 – Rejoindre un club
 
-En tant qu'**utilisateur connecté**, je veux rejoindre ou quitter un club, et si je le souhaite une de ses équipes, afin d'y jouer ou d'y tenir un autre rôle (coach, arbitre, etc.).
+En tant qu'**utilisateur connecté**, je veux rejoindre ou quitter un club, afin d'en devenir membre.
 
 **Critères d'acceptation :**
 
 - Je peux être membre d'un club sans faire partie d'une équipe.
-- Je ne peux rejoindre qu'une équipe de mon club.
 - Je n'appartiens qu'à un seul club et à une seule équipe à la fois.
+- C'est le coach qui m'ajoute à une équipe de mon club (US-32) ; je peux quitter mon équipe.
+
+> Révisée (#86, #88) : un membre ne choisit plus lui-même son équipe.
 
 ### US-27 – Gérer les équipes (admin)
 
@@ -261,14 +275,96 @@ En tant qu'**administrateur**, je veux créer, modifier et supprimer les équipe
 - Chaque équipe appartient à un seul club.
 - Supprimer une équipe ne retire pas ses joueurs du club.
 
-### US-28 – Choisir mon poste
+### US-28 – Liste des postes
 
-En tant qu'**utilisateur**, je veux choisir mon poste dans une liste (poste de jeu, coach, arbitre, etc.), afin qu'il soit affiché à côté de mon pseudo.
+En tant qu'**administrateur**, je veux définir la liste des postes de jeu, afin que les coachs les attribuent à leurs joueurs.
 
 **Critères d'acceptation :**
 
-- La liste des postes est définie par les administrateurs.
-- Je peux changer de poste, ou ne pas en indiquer.
+- La liste ne contient que des postes de jeu : « Coach » et « Arbitre » sont des rôles (US-31, US-37).
+- Le poste d'un joueur est affiché à côté de son pseudo ; c'est son coach qui le choisit (US-32).
+
+> Révisée (#86, #87, #88) : un membre ne choisit plus lui-même son poste.
+
+---
+
+## Rôles dans les clubs (#86)
+
+### US-30 – Nommer les propriétaires d'un club (#87)
+
+En tant qu'**administrateur**, je veux désigner le ou les propriétaires d'un club, afin qu'ils gèrent leur club eux-mêmes.
+
+**Critères d'acceptation :**
+
+- Un club peut avoir plusieurs propriétaires, choisis parmi ses membres.
+- Je peux retirer ce rôle.
+- La page du club affiche ses propriétaires.
+
+### US-31 – Gérer mon club (#87)
+
+En tant que **propriétaire d'un club**, je veux créer, renommer et supprimer ses équipes, et nommer leurs coachs, afin d'organiser mon club.
+
+**Critères d'acceptation :**
+
+- Je ne peux gérer que mon club ; ce qui est vérifié côté serveur.
+- Je nomme les coachs parmi les membres du club. Un coach peut entraîner plusieurs équipes, et jouer dans l'une d'elles.
+- La page du club affiche les coachs de chaque équipe.
+
+### US-32 – Composer mon équipe (#88)
+
+En tant que **coach**, je veux ajouter et retirer les joueurs de mes équipes et leur donner un poste, afin de composer mes équipes.
+
+**Critères d'acceptation :**
+
+- J'ajoute à mes équipes des membres de mon club seulement.
+- Le poste est choisi dans la liste des postes (US-28).
+- Je ne peux rien changer aux autres équipes ; ce qui est vérifié côté serveur.
+
+### US-33 – Planifier les entraînements et les matchs de mes équipes (#88)
+
+En tant que **coach**, je veux créer, modifier et supprimer les entraînements et les matchs de mes équipes, afin d'organiser leur saison.
+
+**Critères d'acceptation :**
+
+- Un match oppose une de mes équipes à une équipe d'un autre club ; l'autre coach n'a pas à l'accepter.
+- Je ne peux rien changer aux événements des autres équipes, ni saisir de score.
+
+### US-34 – M'inscrire aux entraînements de mon équipe (#89)
+
+En tant que **joueur**, je veux m'inscrire aux entraînements de mon équipe, afin que mon coach sache qui vient.
+
+**Critères d'acceptation :**
+
+- Je ne peux m'inscrire qu'aux entraînements de mon équipe, ou de tout mon club.
+- Mon coach voit qui est inscrit.
+
+### US-35 – Voir les matchs où je joue (#89)
+
+En tant que **joueur**, je veux voir les prochains matchs de mon équipe, afin de savoir quand je joue.
+
+**Critères d'acceptation :**
+
+- Je joue les matchs de mon équipe sans réserver de place.
+
+### US-36 – Assister à un match (#90)
+
+En tant qu'**utilisateur connecté**, je veux réserver une place de spectateur pour un match, afin d'y assister.
+
+**Critères d'acceptation :**
+
+- Le nombre de places restantes est affiché ; une réservation est impossible si le match est complet.
+- Les entraînements ne sont pas ouverts aux spectateurs.
+- Un visiteur qui veut réserver est renvoyé vers la connexion.
+
+### US-37 – Saisir le score des matchs que j'arbitre (#91)
+
+En tant qu'**arbitre**, je veux enregistrer le score des matchs que j'ai arbitrés, afin que les résultats soient publiés.
+
+**Critères d'acceptation :**
+
+- Un administrateur donne et retire le rôle d'arbitre ; un arbitre est neutre et n'appartient à aucun club.
+- À la création d'un match, son arbitre est tiré au sort parmi les arbitres.
+- Je ne peux saisir que le score des matchs terminés que j'ai arbitrés ; ce qui est vérifié côté serveur.
 
 ---
 
