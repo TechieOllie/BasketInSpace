@@ -33,6 +33,10 @@
   --bs-btn-active-bg: var(--sb-accent);
   --bs-btn-active-border-color: var(--sb-accent);
   --bs-btn-active-color: var(--sb-accent-ink);
+  /* Sans ces variables, Bootstrap remet son bleu par défaut quand le bouton est désactivé */
+  --bs-btn-disabled-bg: var(--sb-accent);
+  --bs-btn-disabled-border-color: var(--sb-accent);
+  --bs-btn-disabled-color: var(--sb-accent-ink);
   --bs-btn-font-weight: 700;
 }
 
@@ -45,6 +49,9 @@
   --bs-btn-active-bg: transparent;
   --bs-btn-active-color: var(--sb-accent-text);
   --bs-btn-active-border-color: var(--sb-cool);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-color: var(--sb-text);
+  --bs-btn-disabled-border-color: var(--sb-line);
   --bs-btn-font-weight: 700;
 }
 
