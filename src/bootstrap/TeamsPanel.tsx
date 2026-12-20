@@ -1,16 +1,18 @@
-// Équipes d'un club et leurs joueurs (US-25). Un membre du club peut en rejoindre une (US-26). Un admin peut les créer, les renommer
-// et les supprimer (US-27) ; c'est l'API (requireAdmin) qui fait foi.
+// Équipes d'un club, leurs coachs et leurs joueurs (US-25). Un membre du club peut en rejoindre une
+// (US-26). Un propriétaire du club ou un admin les crée, les renomme, les supprime et choisit
+// leurs coachs (US-27, US-31) ; c'est l'API (server/clubAdmin.ts) qui fait foi.
 import { useCallback, useState } from "react";
 import { callApi } from "../shared/api";
 import type { ClubDetail, ClubTeam } from "../shared/clubs";
 import { isAdmin, type User } from "../shared/types";
+import CoachesModal from "./CoachesModal";
 import ConfirmModal from "./ConfirmModal";
 import NameFormModal from "./NameFormModal";
 import "./AccountPage.css";
 
-const URL = "/api/admin/teams";
+const URL = "/api/clubs/teams";
 
-type Dialog = { kind: "create" } | { kind: "rename" | "delete"; team: ClubTeam } | null;
+type Dialog = { kind: "create" } | { kind: "rename" | "delete" | "coaches"; team: ClubTeam } | null;
 
 export default function TeamsPanel({
   club,
@@ -23,7 +25,8 @@ export default function TeamsPanel({
   onChanged: () => Promise<void>;
   onMembershipChange: (user: User) => Promise<void>;
 }) {
-  const admin = isAdmin(user);
+  // Même règle que canManageClub côté serveur.
+  const manager = isAdmin(user) || (user?.proprietaire === true && user.clubId === club.id);
   const member = user?.clubId === club.id;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -43,7 +46,7 @@ export default function TeamsPanel({
     <section className="sb-glass border sb-club-panel" aria-labelledby="equipes">
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h2 id="equipes" className="sb-display fs-5 m-0">Équipes ({club.teams.length})</h2>
-        {admin ? (
+        {manager ? (
           <button type="button" className="btn btn-primary btn-sm rounded-pill px-3" onClick={() => setDialog({ kind: "create" })}>
             Ajouter une équipe
           </button>
@@ -72,8 +75,16 @@ export default function TeamsPanel({
                       {user.equipeId === team.id ? "Quitter" : "Rejoindre"}
                     </button>
                   ) : null}
-                  {admin ? (
+                  {manager ? (
                     <>
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                        aria-label={`Choisir les coachs de l'équipe ${team.name}`}
+                        onClick={() => setDialog({ kind: "coaches", team })}
+                      >
+                        Coachs
+                      </button>
                       <button
                         type="button"
                         className="btn btn-outline-secondary btn-sm rounded-pill px-3"
@@ -94,6 +105,13 @@ export default function TeamsPanel({
                   ) : null}
                 </div>
               </div>
+              <p className="small mt-1 mb-0">
+                {team.coaches.length > 0 ? (
+                  <span className="sb-club-coach-tag">Coach : {team.coaches.map((coach) => coach.pseudo).join(", ")}</span>
+                ) : (
+                  <span className="text-body-secondary">Pas encore de coach.</span>
+                )}
+              </p>
               {team.players.length === 0 ? (
                 <p className="small text-body-secondary mt-1 mb-0">Aucun joueur pour le moment.</p>
               ) : (
@@ -111,7 +129,9 @@ export default function TeamsPanel({
         </ul>
       )}
 
-      {dialog?.kind === "create" ? (
+      {dialog?.kind === "coaches" ? (
+        <CoachesModal team={dialog.team} members={club.members} onClose={close} onSaved={onChanged} />
+      ) : dialog?.kind === "create" ? (
         <NameFormModal
           title="Nouvelle équipe"
           label="Nom de l'équipe"
@@ -141,6 +161,7 @@ export default function TeamsPanel({
           L'équipe « {dialog.team.name} » sera supprimée. Ses matchs et ses
           entraînements restent au calendrier, sans équipe.
           {dialog.team.players.length > 0 ? " Ses joueurs resteront membres du club." : null}
+          {dialog.team.coaches.length > 0 ? " Ses coachs ne la coacheront plus." : null}
         </ConfirmModal>
       ) : null}
     </section>

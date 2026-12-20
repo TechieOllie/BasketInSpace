@@ -9,7 +9,7 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | Accueil                 | `/`                          | Terminée                                                       |
 | Calendrier              | `/calendrier`                | Reliée à la base ; les admins y gèrent les événements          |
 | Réservations            | `/reservation`               | Mes réservations et événements à réserver                      |
-| Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes (gérées par les admins), membres, prochains matchs, résultats |
+| Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes et coachs (gérés par les propriétaires du club et les admins), membres et rôles, prochains matchs, résultats |
 | Scores                  | `/scores`                    | Résultats des matchs ; les admins y saisissent les scores      |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
 | Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
@@ -139,16 +139,18 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux ; `?id=` pour un seul    |
 | `GET /api/clubs`          | Public : liste des clubs, ou un club avec ses équipes, ses membres et ses matchs (`?id=1`)                           |
 | `GET /api/scores`         | Public : matchs terminés dont le score est saisi, du plus récent au plus ancien                         |
+| `POST /api/clubs/teams`   | Propriétaire du club ou admin : crée une équipe (`{ "clubId": 1, "name": "Équipe A" }`)                 |
+| `PATCH /api/clubs/teams`  | Propriétaire du club ou admin : renomme une équipe (`{ "id": 3, "name": "Équipe B" }`)                  |
+| `DELETE /api/clubs/teams` | Propriétaire du club ou admin : supprime une équipe, ses joueurs restent dans le club (`{ "id": 3 }`)   |
+| `PUT /api/clubs/coaches`  | Propriétaire du club ou admin : remplace les coachs d'une équipe, choisis parmi les membres du club (`{ "teamId": 3, "userIds": [2, 5] }`) |
+| `PATCH /api/clubs/owners` | Admin : nomme un membre propriétaire de son club, ou lui retire ce rôle (`{ "clubId": 1, "userId": 2, "owner": true }`) |
 | `POST /api/reservations`  | Connecté : réserve un événement à venir (`{ "id": 3 }`), refusé s'il est complet                        |
 | `DELETE /api/reservations` | Connecté : annule sa réservation (`{ "id": 3 }`)                                                       |
 | `POST /api/admin/events`  | Admin : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`). `teamIds` suit l'ordre de `clubIds` : obligatoire pour un match, facultatif pour un entraînement |
 | `PATCH /api/admin/events` | Admin : modifie un événement (mêmes champs, plus `id`)                                                  |
 | `DELETE /api/admin/events` | Admin : supprime un événement et ses réservations (`{ "id": 3 }`)                                      |
-| `POST /api/admin/teams`   | Admin : crée une équipe dans un club (`{ "clubId": 1, "name": "Équipe A" }`)                            |
-| `PATCH /api/admin/teams`  | Admin : renomme une équipe (`{ "id": 3, "name": "Équipe B" }`)                                          |
-| `DELETE /api/admin/teams` | Admin : supprime une équipe, ses joueurs restent dans le club (`{ "id": 3 }`)                           |
-| `POST /api/admin/positions` | Admin : ajoute un poste (`{ "name": "Coach" }`)                                                         |
-| `PATCH /api/admin/positions` | Admin : renomme un poste, aussi pour les membres qui l'ont (`{ "id": 3, "name": "Coach" }`)             |
+| `POST /api/admin/positions` | Admin : ajoute un poste (`{ "name": "Meneur" }`)                                                         |
+| `PATCH /api/admin/positions` | Admin : renomme un poste, aussi pour les membres qui l'ont (`{ "id": 3, "name": "Meneur" }`)             |
 | `DELETE /api/admin/positions` | Admin : supprime un poste, les membres qui l'ont n'en ont plus (`{ "id": 3 }`)                          |
 | `GET /api/admin/scores`   | Admin : matchs terminés qui attendent leur score                                                        |
 | `PATCH /api/admin/scores` | Admin : enregistre le score d'un match terminé (`{ "id": 3, "score": [64, 66] }`), ou le retire (`null`) |
@@ -191,7 +193,7 @@ L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. 
 Pour activer l'inscription sur le site déployé :
 
 1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
-2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, puis `20261220175029_equipes_evenements`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, `20261220175029_equipes_evenements`, puis `20261220204855_proprietaires_et_coachs`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
 3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
 4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
 5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
@@ -213,7 +215,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   admin.ts              Actions d'administration (US-10)
   events.ts             Lecture et gestion des événements (US-15, US-17)
   clubs.ts              Clubs, équipes, membres publics et matchs (US-22 à US-25)
-  teams.ts              Gestion des équipes par un admin (US-27)
+  clubAdmin.ts          Équipes, coachs et propriétaires d'un club (US-27, US-30, US-31)
   membership.ts         Rejoindre un club et une équipe, choisir son poste (US-26, US-28)
   scores.ts             Résultats publics et saisie des scores (US-20, US-21)
   positions.ts          Liste des postes et sa gestion par un admin (US-28)

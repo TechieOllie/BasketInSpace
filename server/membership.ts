@@ -14,11 +14,17 @@ export async function setClub(userId: number, body: unknown): Promise<AuthResult
     if (clubId !== null && !(await prisma.club.findUnique({ where: { id: clubId }, select: { id: true } }))) {
       return { status: 404, body: { error: "Ce club n'existe pas." } };
     }
-    // Déjà membre de ce club : rien à changer, et l'équipe est conservée.
-    await prisma.user.updateMany({
-      where: { id: userId, OR: [{ clubId: null }, { clubId: { not: clubId } }] },
-      data: { clubId, equipeId: null },
-    });
+    // Déjà membre de ce club : rien à changer, et l'équipe est conservée. Sinon, le membre
+    // perd son équipe, la propriété de l'ancien club et ses équipes de coach (#87).
+    await prisma.$transaction([
+      prisma.user.updateMany({
+        where: { id: userId, OR: [{ clubId: null }, { clubId: { not: clubId } }] },
+        data: { clubId, equipeId: null, proprietaire: false },
+      }),
+      prisma.coach.deleteMany({
+        where: { userId, ...(clubId === null ? {} : { equipe: { clubId: { not: clubId } } }) },
+      }),
+    ]);
     return await currentUser(userId);
   } catch (error: unknown) {
     return saveError(error);

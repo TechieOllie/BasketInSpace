@@ -17,8 +17,14 @@ export interface TeamPlayer {
 }
 
 export interface ClubMember extends TeamPlayer {
-  /** Nom de son équipe, null s'il n'en a pas (coach, arbitre...). */
+  /** Sert à nommer un propriétaire ou un coach ; jamais affiché. */
+  id: number;
+  /** Nom de son équipe, null s'il n'en a pas. */
   team: string | null;
+  /** Propriétaire du club (#87). */
+  owner: boolean;
+  /** Noms des équipes qu'il coache. */
+  coaching: string[];
 }
 
 /** Un poste de la liste gérée par les admins (US-28). */
@@ -31,6 +37,7 @@ export interface ClubTeam {
   id: number;
   name: string;
   players: TeamPlayer[];
+  coaches: { id: number; pseudo: string }[];
 }
 
 export interface ClubMatch {
