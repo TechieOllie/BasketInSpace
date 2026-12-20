@@ -2,13 +2,13 @@
 // Même gabarit que les pages Calendrier et Boutique : titre en relief, puis panneaux en verre.
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { PHONE_HINT, PHONE_PATTERN } from "../shared/phone";
 import StarSky from "../shared/StarSky";
 import { callApi } from "../shared/api";
 import { isAdmin, type User } from "../shared/types";
 import Footer from "./Footer";
 import Field from "./FormField";
 import MemberOrb from "./MemberOrb";
+import PhoneField from "./PhoneField";
 import Navbar from "./Navbar";
 import "./AuthPage.css";
 import "./AccountPage.css";
@@ -134,7 +134,7 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
           <Field idPrefix="account" label="Adresse e-mail" name="email" type="email" autoComplete="email" defaultValue={user.email} required />
         </div>
         <div className="sb-auth-row">
-          <Field idPrefix="account" label="Téléphone (facultatif)" name="telephone" type="tel" autoComplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} defaultValue={user.telephone ?? ""} />
+          <PhoneField idPrefix="account" defaultValue={user.telephone ?? ""} />
           <Field
             idPrefix="account"
             label="Année de naissance (facultatif)"

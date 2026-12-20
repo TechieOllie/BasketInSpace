@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { Prisma, type Role } from "../src/generated/prisma/client.js";
 import { prisma } from "./prisma.js";
+import { INVALID_PHONE_MESSAGE, isValidPhone, normalizePhone } from "../src/shared/phone.js";
 import { isSessionSecretConfigured } from "./session.js";
 
 export interface AuthResult {
@@ -180,26 +181,6 @@ function parseRegistrationInput(body: unknown): RegistrationInput | null {
   return { ...profile, motDePasse };
 }
 
-// Numéro de téléphone (US-08, #58) : un « + » facultatif au début, puis des chiffres
-// séparés au besoin par des espaces, des points ou des tirets ; de 6 à 15 chiffres
-// en tout (15 est le maximum international, norme E.164).
-// La même règle est reprise dans le navigateur : src/shared/phone.ts.
-const PHONE_FORMAT = /^\+?[0-9][0-9 .-]*$/;
-const PHONE_MIN_DIGITS = 6;
-const PHONE_MAX_DIGITS = 15;
-
-export const INVALID_PHONE_MESSAGE =
-  "Le numéro de téléphone n'est pas valide : de 6 à 15 chiffres, avec éventuellement un + au début (espaces, points et tirets acceptés).";
-
-export function isValidPhone(phone: string): boolean {
-  if (!PHONE_FORMAT.test(phone)) {
-    return false;
-  }
-
-  const digits = phone.replace(/\D/g, "").length;
-  return digits >= PHONE_MIN_DIGITS && digits <= PHONE_MAX_DIGITS;
-}
-
 // Renvoie une erreur 400 précise si le téléphone est rempli mais mal formé.
 // Les autres champs gardent le message général de l'appelant.
 export function checkPhone(body: unknown): AuthResult | null {
@@ -225,7 +206,9 @@ export function parseProfileInput(body: unknown): ProfileInput | null {
   const prenom = readText(body.prenom);
   const pseudo = readText(body.pseudo);
   const email = readText(body.email)?.toLowerCase();
-  const telephone = readText(body.telephone);
+  // Téléphone facultatif : enregistré sous une seule forme (06 12 34 56 78), voir src/shared/phone.ts.
+  const phoneText = readText(body.telephone);
+  const telephone = phoneText === null ? null : normalizePhone(phoneText);
   const planete = readText(body.planete);
   const district = readText(body.district);
   // Champs facultatifs : absents ou vides → null ; une année saisie doit rester valide.
@@ -237,7 +220,7 @@ export function parseProfileInput(body: unknown): ProfileInput | null {
     !prenom ||
     !pseudo ||
     !email ||
-    (telephone !== null && !isValidPhone(telephone)) ||
+    (phoneText !== null && telephone === null) ||
     !planete ||
     !district ||
     (yearGiven && anneeNaissance === null) ||
