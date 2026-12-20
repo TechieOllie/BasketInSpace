@@ -1,0 +1,31 @@
+# Vérifie chaque pull request (et main après une fusion) : installation, types et build, lint, tests.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # tsc -b vérifie aussi les types de l'API (server/, api/, scripts/) et des tests.
+      - run: npm run build
+      - run: npm run lint
+      # Base SQLite temporaire, recréée avec les migrations à chaque lancement : jamais Turso.
+      - run: npm test

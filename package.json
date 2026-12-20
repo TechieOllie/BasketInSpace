@@ -17,7 +17,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:studio": "tsx scripts/studio.ts",
     "user:role": "tsx scripts/set-role.ts",
-    "db:phones": "tsx scripts/normalize-phones.ts"
+    "db:phones": "tsx scripts/normalize-phones.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.0",
@@ -48,6 +49,14 @@
     "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.73.0",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "better-sqlite3": true,
+    "esbuild": true,
+    "prisma": true,
+    "@prisma/engines": true,
+    "@parcel/watcher": false
   }
 }
