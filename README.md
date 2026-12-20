@@ -17,6 +17,24 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 
 Les documents de chaque sprint (Product Backlog, Sprint Backlog, cahier de tests, compte rendu de rétrospective) sont dans [`docs/`](docs/).
 
+## Comptes de démonstration
+
+Sur le site en ligne ([basket.techieollie.com](https://basket.techieollie.com)), un compte par rôle permet de tout essayer sans s'inscrire. Le mot de passe est le même pour tous : **`demo-basket-2026`**. Connectez-vous avec le pseudo.
+
+| Pseudo         | Rôle                                         | Ce qu'il permet d'essayer                                                                 |
+| -------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `demo-arbitre` | Arbitre                                      | Les scores à saisir de ses matchs (page Scores) ; un arbitre n'appartient à aucun club    |
+| `demo-proprio` | Propriétaire du club BasketInSpace           | Créer, renommer et supprimer les équipes du club, choisir leurs coachs                    |
+| `demo-coach`   | Coach de l'équipe Apogée (BasketInSpace)     | Ajouter des membres du club à son équipe, leur donner un poste ; gérer ses événements     |
+| `demo-joueur`  | Joueur d'Apogée, poste Meneur                | Les matchs de son équipe et les entraînements ouverts (page Réservations)                 |
+| `demo-membre`  | Membre de BasketInSpace, sans équipe         | Réserver une place de spectateur, rejoindre une équipe via son coach                      |
+| `demo-inscrit` | Compte sans club                             | Choisir un club, réserver, commander dans la boutique                                     |
+
+Il existe aussi un compte `demo-admin`. Son mot de passe n'est pas publié, car le dépôt est public et un admin peut tout modifier : demandez-le à l'équipe.
+
+Ces comptes sont partagés : n'importe qui peut les modifier. `npm run db:demo` les remet dans leur état de démonstration (voir [Déploiement](#déploiement-vercel), étape 7).
+
+- [Comptes de démonstration](#comptes-de-démonstration)
 - [Installation du projet](#installation-du-projet)
 - [Base de données](#base-de-données)
 - [API](#api)
@@ -79,6 +97,7 @@ Autres scripts :
 | `npm run db:migrate` | Applique les migrations à la base locale (et en crée une si le schéma a changé) |
 | `npm run db:reset`   | Vide la base locale et rejoue toutes les migrations                             |
 | `npm run db:seed`    | Ajoute les clubs, lieux, événements et articles de démonstration (sans doublon) |
+| `npm run db:demo`    | Crée les [comptes de démonstration](#comptes-de-démonstration), ou les remet dans leur état de départ |
 | `npm run db:studio`  | Ouvre Prisma Studio sur la base locale pour voir et modifier les données        |
 | `npm run user:role -- <pseudo> [ADMIN\|USER]` | Donne (ou retire) le rôle administrateur à un compte          |
 | `npm run db:phones [-- --apply]`  | Remet les téléphones enregistrés au bon format, vide les invalides (sans `--apply` : liste seulement) |
@@ -208,6 +227,7 @@ Pour activer l'inscription sur le site déployé :
 4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
 5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
 6. Facultatif : ajoutez les données de démonstration (clubs, équipes, événements, articles) avec `npm run db:seed`, lancé avec les variables Turso. Sous Linux ou macOS : `TURSO_DATABASE_URL="$(turso db show basketinspace --url)" TURSO_AUTH_TOKEN="$(turso db tokens create basketinspace --expiration 1d)" npm run db:seed`. Le script n'ajoute que ce qui manque et ne supprime rien. Relancé un autre jour, il ajoute une nouvelle série d'événements à venir : pratique quand le calendrier de démonstration est passé.
+7. Facultatif : créez les [comptes de démonstration](#comptes-de-démonstration) avec `npm run db:demo`, lancé de la même façon, après le seed. Ajoutez `DEMO_ADMIN_PASSWORD="<mot de passe>"` pour créer aussi `demo-admin` ; sans cette variable, il est ignoré. Relancer la commande remet les comptes dans leur état de départ : mot de passe, rôle, club, équipe et poste.
 
 En local, l'API continue d'utiliser `DATABASE_URL="file:./prisma/dev.db"` et `npm run db:migrate`. Turso n'est utilisé que si `TURSO_DATABASE_URL` est défini.
 
@@ -252,6 +272,7 @@ api/                    Fonctions Vercel : toutes les routes, servies aussi en l
 scripts/set-role.ts     Donne ou retire le rôle admin (npm run user:role)
 scripts/normalize-phones.ts  Remet les téléphones au format de #58 (npm run db:phones)
 scripts/seed.ts         Données de démonstration (npm run db:seed)
+scripts/demo-accounts.ts Comptes de démonstration, un par rôle (npm run db:demo)
 scripts/studio.ts       Lance Prisma Studio sur la base SQLite locale (npm run db:studio)
 tsconfig.server.json    Compilation de l'API dans dist-server/
 tests/                  Tests Vitest de l'API (npm test)
