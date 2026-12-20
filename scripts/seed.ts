@@ -1,6 +1,6 @@
-// Remplit la base avec les clubs, lieux et événements de démonstration (#14).
+// Remplit la base avec les clubs, équipes, lieux et événements de démonstration (#14).
 // Usage : npm run db:seed
-// Relançable sans doublon : les clubs et lieux déjà présents sont gardés, et les
+// Relançable sans doublon : les clubs, équipes et lieux déjà présents sont gardés, et les
 // événements ne sont ajoutés que si le calendrier est vide.
 import { prisma } from "../server/prisma.js";
 
@@ -10,6 +10,9 @@ const CLUBS = [
   { nom: "Nébuleuses d'Orion", planete: "Orion Prime", district: "Ceinture Est", description: "Un jeu de passes en orbite." },
   { nom: "Satellites de Titan", planete: "Titan", district: "Lac Kraken", description: "La meilleure défense du système." },
 ];
+
+// Les mêmes équipes pour chaque club de démonstration (#33).
+const EQUIPES = ["Équipe A", "Équipe B"];
 
 const LIEUX = [
   { nom: "Dôme Lunaire", planete: "Lune", district: "Mer de la Tranquillité" },
@@ -40,6 +43,9 @@ for (const club of CLUBS) {
   const row = await prisma.club.findFirst({ where: { nom: club.nom } })
     ?? await prisma.club.create({ data: { ...club, logoUrl: "" } });
   clubIds.push(row.id);
+  for (const nom of EQUIPES) {
+    await prisma.equipe.upsert({ where: { clubId_nom: { clubId: row.id, nom } }, create: { nom, clubId: row.id }, update: {} });
+  }
 }
 
 const lieuIds: number[] = [];
@@ -49,7 +55,7 @@ for (const lieu of LIEUX) {
 }
 
 if ((await prisma.evenement.count()) > 0) {
-  console.log("Clubs et lieux en place. Le calendrier contient déjà des événements : rien n'y est ajouté.");
+  console.log("Clubs, équipes et lieux en place. Le calendrier contient déjà des événements : rien n'y est ajouté.");
 } else {
   for (const { jour, heure, minutes, lieu, clubs, ...details } of EVENEMENTS) {
     const debut = new Date();

@@ -1,11 +1,11 @@
-// Page d'un club : membres, prochains matchs et derniers résultats (US-22, US-23, US-24, #16).
+// Page d'un club : équipes, membres, prochains matchs et derniers résultats (US-22 à US-25, #16, #33).
 // Un match ouvre son détail, avec la réservation pour un match à venir (US-15, #67).
 import { useCallback, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import StarSky from "../shared/StarSky";
 import { formatLongDate, formatTime, toLocalDateTime } from "../shared/calendarUtils";
 import type { ClubDetail, ClubMatch } from "../shared/clubs";
-import type { User } from "../shared/types";
+import { isAdmin, type User } from "../shared/types";
 import { useApi } from "../shared/useApi";
 import { useEvents } from "../shared/useEvents";
 import ClubLogo from "./ClubLogo";
@@ -13,12 +13,13 @@ import EventModal from "./EventModal";
 import Footer from "./Footer";
 import Modal from "./Modal";
 import Navbar from "./Navbar";
+import TeamsPanel from "./TeamsPanel";
 import "./CalendarPage.css";
 import "./ClubsPage.css";
 
 export default function ClubPage({ user = null, onLogout }: { user?: User | null; onLogout?: () => void }) {
   const { id = "" } = useParams();
-  const { data, error } = useApi<{ club: ClubDetail }>(
+  const { data, error, reload } = useApi<{ club: ClubDetail }>(
     `/api/clubs?id=${encodeURIComponent(id)}`,
     "Impossible de charger le club. Rechargez la page.",
   );
@@ -50,6 +51,7 @@ export default function ClubPage({ user = null, onLogout }: { user?: User | null
 
             <div className="sb-club-layout">
               <div className="d-grid gap-4">
+                <TeamsPanel club={club} admin={isAdmin(user)} onChanged={reload} />
                 <Panel id="prochains-matchs" title="Prochains matchs">
                   <MatchList matches={club.upcoming} emptyText="Aucun match prévu pour le moment." onSelect={setMatchId} />
                 </Panel>
@@ -65,7 +67,10 @@ export default function ClubPage({ user = null, onLogout }: { user?: User | null
                   <ul className="sb-club-rows list-unstyled m-0">
                     {club.members.map((member) => (
                       <li key={member.pseudo} className="sb-club-member d-flex align-items-center justify-content-between gap-3">
-                        <span className="fw-bold">{member.pseudo}</span>
+                        <span className="d-flex flex-column">
+                          <span className="fw-bold">{member.pseudo}</span>
+                          {member.team ? <span className="small text-body-secondary">{member.team}</span> : null}
+                        </span>
                         <span className="text-body-secondary">{member.position ?? "Sans poste"}</span>
                       </li>
                     ))}

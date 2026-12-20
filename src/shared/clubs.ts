@@ -10,10 +10,21 @@ export interface ClubSummary {
   description: string;
 }
 
-/** Un membre vu par le public : jamais le nom, l'e-mail ni le téléphone (US-23). */
-export interface ClubMember {
+/** Un joueur vu par le public : jamais le nom, l'e-mail ni le téléphone (US-23, US-25). */
+export interface TeamPlayer {
   pseudo: string;
   position: string | null;
+}
+
+export interface ClubMember extends TeamPlayer {
+  /** Nom de son équipe, null s'il n'en a pas (coach, arbitre...). */
+  team: string | null;
+}
+
+export interface ClubTeam {
+  id: number;
+  name: string;
+  players: TeamPlayer[];
 }
 
 export interface ClubMatch {
@@ -31,6 +42,7 @@ export interface ClubMatch {
 
 export interface ClubDetail extends ClubSummary {
   members: ClubMember[];
+  teams: ClubTeam[];
   upcoming: ClubMatch[];
   results: ClubMatch[];
 }

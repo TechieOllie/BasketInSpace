@@ -10,6 +10,7 @@ import { prisma } from "./prisma.js";
 import { cancelReservation, createReservation } from "./reservations.js";
 import { sendResult } from "./respond.js";
 import { clearSessionCookie, readSession } from "./session.js";
+import { createTeam, deleteTeam, renameTeam } from "./teams.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -89,6 +90,21 @@ app.patch("/api/admin/events", async (request, response) => {
 app.delete("/api/admin/events", async (request, response) => {
   const admin = await requireAdmin(request, response);
   if (admin) await sendResult(response, await deleteEvent(request.body));
+});
+
+app.post("/api/admin/teams", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await createTeam(request.body));
+});
+
+app.patch("/api/admin/teams", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await renameTeam(request.body));
+});
+
+app.delete("/api/admin/teams", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await deleteTeam(request.body));
 });
 
 // Calendrier, public : la session sert seulement à signaler les événements réservés.
