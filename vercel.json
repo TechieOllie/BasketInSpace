@@ -25,6 +25,10 @@
       "destination": "/api/clubs?action=:action"
     },
     {
+      "source": "/api/scores/:action",
+      "destination": "/api/scores?action=:action"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

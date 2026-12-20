@@ -1,9 +1,11 @@
-// Actions d'administration (US-10, #50). Appelées uniquement après requireAdmin.
+// Actions d'administration (US-10, #50) : rôles membre, arbitre (#91) et admin. Appelées uniquement
+// après requireAdmin.
 import type { Role } from "../src/generated/prisma/client.js";
 import { type AuthResult, isRecord, publicUserSelect } from "./auth.js";
 import { prisma } from "./prisma.js";
+import { cancelClosedTrainings } from "./reservations.js";
 
-const ROLES: readonly Role[] = ["USER", "ADMIN"];
+const ROLES: readonly Role[] = ["USER", "ARBITRE", "ADMIN"];
 
 export async function listUsers(): Promise<AuthResult> {
   try {
@@ -29,11 +31,21 @@ export async function setUserRole(adminId: number, body: unknown): Promise<AuthR
   }
 
   try {
-    const user = await prisma.user.update({
-      where: { id },
-      data: { role: role as Role },
-      select: publicUserSelect,
-    });
+    const now = new Date();
+    const [user] = await prisma.$transaction([
+      prisma.user.update({
+        where: { id },
+        // Un arbitre est neutre (#91) : il quitte son club, son équipe, son poste et ses rôles de club.
+        data: role === "ARBITRE"
+          ? { role, clubId: null, equipeId: null, poste: null, proprietaire: false }
+          : { role: role as Role },
+        select: publicUserSelect,
+      }),
+      ...(role === "ARBITRE"
+        ? [prisma.coach.deleteMany({ where: { userId: id } }), cancelClosedTrainings(prisma, id, { club: null })]
+        // Sans le rôle, il n'arbitre plus ses matchs à venir ; les matchs passés gardent leur arbitre.
+        : [prisma.evenement.updateMany({ where: { arbitreId: id, debut: { gt: now } }, data: { arbitreId: null } })]),
+    ]);
     return { status: 200, body: { user } };
   } catch (error: unknown) {
     if (isRecord(error) && error.code === "P2025") {

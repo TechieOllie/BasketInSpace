@@ -25,7 +25,7 @@ export default function PositionsPanel() {
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
         <div>
           <h2 id="admin-positions" className="sb-display sb-account-section__title">Postes</h2>
-          <p className="text-body-secondary m-0">Chaque membre choisit le sien dans cette liste, depuis « Mon compte ».</p>
+          <p className="text-body-secondary m-0">Les coachs les attribuent à leurs joueurs, depuis la page de leur club.</p>
         </div>
         <button type="button" className="btn btn-primary rounded-pill px-3" onClick={() => setDialog({ kind: "create" })}>
           Ajouter un poste

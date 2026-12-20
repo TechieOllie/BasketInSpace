@@ -1,11 +1,10 @@
-// /api/admin/ suivi de users, positions ou scores, réservés aux admins
+// /api/admin/ suivi de users ou positions, réservés aux admins
 import type { ApiRequest, ApiResponse } from "../server/http.js";
 import { listUsers, setUserRole } from "../server/admin.js";
 import { type Actions, dispatch } from "../server/dispatch.js";
 import { requireAdmin } from "../server/guards.js";
 import { createPosition, deletePosition, renamePosition } from "../server/positions.js";
 import { type ApiResult, sendResult } from "../server/respond.js";
-import { listPendingScores, setScore } from "../server/scores.js";
 
 function forAdmin(run: (adminId: number, body: unknown) => Promise<ApiResult>) {
   return async (request: ApiRequest, response: ApiResponse) => {
@@ -20,10 +19,6 @@ const ACTIONS: Actions = {
     POST: forAdmin((_adminId, body) => createPosition(body)),
     PATCH: forAdmin((_adminId, body) => renamePosition(body)),
     DELETE: forAdmin((_adminId, body) => deletePosition(body)),
-  },
-  scores: {
-    GET: forAdmin(() => listPendingScores()),
-    PATCH: forAdmin((_adminId, body) => setScore(body)),
   },
 };
 

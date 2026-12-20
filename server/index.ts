@@ -112,19 +112,20 @@ app.delete("/api/admin/positions", async (request, response) => {
   if (admin) await sendResult(response, await deletePosition(request.body));
 });
 
-app.get("/api/admin/scores", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await listPendingScores());
-});
-
-app.patch("/api/admin/scores", async (request, response) => {
-  const admin = await requireAdmin(request, response);
-  if (admin) await sendResult(response, await setScore(request.body));
-});
-
 // Résultats des matchs, publics (US-20)
 app.get("/api/scores", async (_request, response) => {
   await sendResult(response, await listScores());
+});
+
+// Saisie des scores (US-21, US-37) : l'arbitre du match, ou un admin.
+app.get("/api/scores/pending", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await listPendingScores(user));
+});
+
+app.patch("/api/scores", async (request, response) => {
+  const user = await requireUser(request, response);
+  if (user) await sendResult(response, await setScore(user, request.body));
 });
 
 // Calendrier, public : la session sert seulement à signaler les événements réservés.

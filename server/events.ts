@@ -78,6 +78,7 @@ export async function listEvents(userId: number | null, filter: EventsFilter = {
           lieu: true,
           equipeHote: { select: { id: true, nom: true } },
           equipeInvite: { select: { id: true, nom: true } },
+          arbitre: { select: { id: true, pseudo: true } },
           _count: { select: { reservations: true } },
         },
         orderBy: { debut: "asc" },
@@ -114,6 +115,7 @@ export async function listEvents(userId: number | null, filter: EventsFilter = {
         capacity: row.capacite,
         spotsLeft: Math.max(0, row.capacite - row._count.reservations),
         reserved: reservedIds.has(row.id),
+        referee: row.arbitre,
         ...(signups.has(row.id) ? { signups: signups.get(row.id) } : {}),
       })),
       clubs: clubs.map(toPlace),
@@ -170,7 +172,15 @@ export async function createEvent(user: CurrentUser, body: unknown): Promise<Api
   try {
     const teamError = await checkTeams(input);
     if (teamError) return { status: 400, body: { error: teamError } };
-    const created = await prisma.evenement.create({ data: await toEventData(input), select: { id: true } });
+    const data = await toEventData(input);
+    // L'arbitre d'un match est tiré au sort à sa création (#91), dans la même transaction.
+    const created = await prisma.$transaction(async (tx) => {
+      const refereeId = input.type === "MATCH" ? await drawReferee(tx, input.start, input.end) : null;
+      return tx.evenement.create({
+        data: { ...data, ...(refereeId === null ? {} : { arbitre: { connect: { id: refereeId } } }) },
+        select: { id: true },
+      });
+    });
     return { status: 201, body: { id: created.id } };
   } catch (error: unknown) {
     return saveError(error);
@@ -226,13 +236,18 @@ export async function updateEvent(user: CurrentUser, body: unknown): Promise<Api
         evenementId: id,
         NOT: { user: { clubId: input.homeClubId, ...(input.homeTeamId === null ? {} : { equipeId: input.homeTeamId }) } },
       };
+    // L'arbitre reste sur le match quand ses équipes ou sa date changent (#91) ; un entraînement devenu
+    // match reçoit le sien, tiré au sort comme à la création.
+    const refereeId = input.type === "MATCH" && current.type === "ENTRAINEMENT"
+      ? await drawReferee(prisma, input.start, input.end, id)
+      : null;
     await prisma.$transaction([
       prisma.evenement.update({
         where: { id },
         data: input.awayClubId === null
-          // Un entraînement n'a ni adversaire ni score.
-          ? { ...data, clubInvite: { disconnect: true }, scoreHote: null, scoreInvite: null }
-          : data,
+          // Un entraînement n'a ni adversaire, ni score, ni arbitre.
+          ? { ...data, clubInvite: { disconnect: true }, arbitre: { disconnect: true }, scoreHote: null, scoreInvite: null }
+          : { ...data, ...(refereeId === null ? {} : { arbitre: { connect: { id: refereeId } } }) },
       }),
       prisma.reservation.deleteMany({ where: stale }),
     ]);
@@ -322,6 +337,31 @@ function parseEventInput(body: unknown): EventInput | string {
     type: isMatch ? "MATCH" : "ENTRAINEMENT",
     title, description, start, end, capacity, homeClubId, awayClubId, homeTeamId, awayTeamId, venue,
   };
+}
+
+/**
+ * Un arbitre au hasard parmi ceux qui n'arbitrent pas déjà un match qui chevauche ce créneau (#91),
+ * ou null s'il n'y en a aucun : le match est alors créé sans arbitre, et un admin saisira son score.
+ */
+async function drawReferee(
+  db: Pick<typeof prisma, "user">,
+  start: Date,
+  end: Date,
+  exceptEventId?: number,
+): Promise<number | null> {
+  const free = await db.user.findMany({
+    where: {
+      role: "ARBITRE",
+      arbitrages: {
+        none: {
+          type: "MATCH", debut: { lt: end }, fin: { gt: start },
+          ...(exceptEventId === undefined ? {} : { id: { not: exceptEventId } }),
+        },
+      },
+    },
+    select: { id: true },
+  });
+  return free.length === 0 ? null : free[Math.floor(Math.random() * free.length)].id;
 }
 
 // Chaque équipe doit appartenir au club qui joue de son côté.

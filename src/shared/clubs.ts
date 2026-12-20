@@ -53,6 +53,8 @@ export interface ClubMatch {
   /** null si l'équipe a été supprimée, ou pour un match plus ancien que les équipes. */
   homeTeam: string | null;
   awayTeam: string | null;
+  /** Arbitre (#91), qui saisit le score ; null s'il n'y en a pas. */
+  referee: { id: number; pseudo: string } | null;
   /** [domicile, visiteur], null tant que le score n'est pas saisi. */
   score: [number, number] | null;
 }

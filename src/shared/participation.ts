@@ -8,12 +8,15 @@ export type Participation =
   | { kind: "open" }
   /** Joue ce match avec son équipe : pas de place à réserver (US-35). */
   | { kind: "playing" }
+  /** Arbitre ce match (#91) : pas de place à réserver non plus. */
+  | { kind: "refereeing" }
   /** Entraînement d'une autre équipe ou d'un autre club (US-34). */
   | { kind: "closed"; reason: string };
 
 export function participation(user: User | null, event: ClubEvent): Participation {
   if (!user) return { kind: "open" };
   if (event.type === "match") {
+    if (event.referee?.id === user.id) return { kind: "refereeing" };
     const playing = user.equipeId !== null && event.teams.some((team) => team?.id === user.equipeId);
     return playing ? { kind: "playing" } : { kind: "open" };
   }

@@ -19,7 +19,7 @@ export async function createReservation(userId: number, body: unknown): Promise<
       prisma.evenement.findUnique({
         where: { id: eventId },
         select: {
-          debut: true, type: true, clubHoteId: true, equipeHoteId: true, equipeInviteId: true,
+          debut: true, type: true, clubHoteId: true, equipeHoteId: true, equipeInviteId: true, arbitreId: true,
           clubHote: { select: { nom: true } }, equipeHote: { select: { nom: true } },
         },
       }),
@@ -29,7 +29,9 @@ export async function createReservation(userId: number, body: unknown): Promise<
     if (event.debut <= new Date()) {
       return { status: 409, body: { error: "Cet événement a déjà commencé." } };
     }
-    const refusal = refuse(event, user);
+    const refusal = event.arbitreId === userId
+      ? { status: 409, body: { error: "Vous arbitrez ce match : vous n'avez pas de place à réserver." } }
+      : refuse(event, user);
     if (refusal) return refusal;
 
     // Vérification et insertion en une seule requête : deux personnes ne peuvent pas prendre la
@@ -40,6 +42,7 @@ export async function createReservation(userId: number, body: unknown): Promise<
       FROM "Evenement" e
       WHERE e."id" = ${eventId}
         AND (SELECT COUNT(*) FROM "Reservation" r WHERE r."evenementId" = e."id") < e."capacite"
+        AND (e."arbitreId" IS NULL OR e."arbitreId" <> ${userId})
         AND (e."type" <> 'ENTRAINEMENT' OR EXISTS (
           SELECT 1 FROM "User" u
           WHERE u."id" = ${userId} AND u."clubId" = e."clubHoteId"

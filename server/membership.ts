@@ -12,6 +12,11 @@ export async function setClub(userId: number, body: unknown): Promise<AuthResult
   if (clubId === undefined) return { status: 400, body: { error: "Club invalide." } };
 
   try {
+    // Un arbitre est neutre (#91) : il n'appartient à aucun club.
+    const account = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (clubId !== null && account?.role === "ARBITRE") {
+      return { status: 403, body: { error: "Un arbitre n'appartient à aucun club." } };
+    }
     if (clubId !== null && !(await prisma.club.findUnique({ where: { id: clubId }, select: { id: true } }))) {
       return { status: 404, body: { error: "Ce club n'existe pas." } };
     }
