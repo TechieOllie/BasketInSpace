@@ -1,5 +1,6 @@
 // Modale avec les classes Bootstrap, mais pilotée par React (sans le JS de Bootstrap).
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export default function Modal({
   labelledBy,
@@ -37,7 +38,9 @@ export default function Modal({
     };
   }, [onClose]);
 
-  return (
+  // Rendue dans <body> : un parent avec backdrop-filter (les panneaux en verre) servirait sinon de
+  // repère à position: fixed et couperait la modale à ses bords.
+  return createPortal(
     <>
       <div
         className="modal fade show d-block sb-modal"
@@ -62,6 +65,7 @@ export default function Modal({
         </div>
       </div>
       <div className="modal-backdrop fade show" />
-    </>
+    </>,
+    document.body,
   );
 }
