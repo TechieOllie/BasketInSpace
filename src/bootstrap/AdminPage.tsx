@@ -75,8 +75,8 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
           <h1 className="sb-display sb-title sb-title-3d sb-title--long mb-3">Administration</h1>
           <p className="fs-5 text-body-secondary m-0 sb-account-lead">
             Choisissez qui peut gérer le site et quels postes sont proposés. Les admins gèrent aussi les événements
-            depuis le calendrier et les équipes depuis la page de chaque club, et pourront gérer
-            la boutique et les scores quand ces outils seront prêts.
+            depuis le calendrier, les équipes depuis la page de chaque club et les scores depuis la
+            page Scores, et pourront gérer la boutique quand cet outil sera prêt.
           </p>
         </header>
 

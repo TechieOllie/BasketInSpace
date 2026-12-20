@@ -6,7 +6,7 @@ import type { ApiResult } from "./respond.js";
 
 const MAX_MATCHES = 5;
 
-const matchSelect = {
+export const matchSelect = {
   id: true,
   debut: true,
   scoreHote: true,
@@ -101,7 +101,7 @@ function toMember(row: { pseudo: string; poste: string | null }): TeamPlayer {
   return { pseudo: row.pseudo, position: row.poste };
 }
 
-function toMatch(row: MatchRow): ClubMatch {
+export function toMatch(row: MatchRow): ClubMatch {
   return {
     id: row.id,
     start: row.debut.toISOString(),

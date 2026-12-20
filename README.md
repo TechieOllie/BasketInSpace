@@ -10,10 +10,9 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | Calendrier              | `/calendrier`                | Reliée à la base ; les admins y gèrent les événements          |
 | Réservations            | `/reservation`               | Mes réservations et événements à réserver                      |
 | Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes (gérées par les admins), membres, prochains matchs, résultats |
+| Scores                  | `/scores`                    | Résultats des matchs ; les admins y saisissent les scores      |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
 | Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
-
-Le lien `/scores` du menu mène pour l'instant à la page d'accueil.
 
 Les documents de chaque sprint (Product Backlog, Sprint Backlog, cahier de tests, compte rendu de rétrospective) sont dans [`docs/`](docs/).
 
@@ -139,6 +138,7 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `PATCH /api/admin/users`  | Admin : change le rôle d'un compte (`{ "id": 2, "role": "ADMIN" }`)                                     |
 | `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux ; `?id=` pour un seul    |
 | `GET /api/clubs`          | Public : liste des clubs, ou un club avec ses équipes, ses membres et ses matchs (`?id=1`)                           |
+| `GET /api/scores`         | Public : matchs terminés dont le score est saisi, du plus récent au plus ancien                         |
 | `POST /api/reservations`  | Connecté : réserve un événement à venir (`{ "id": 3 }`), refusé s'il est complet                        |
 | `DELETE /api/reservations` | Connecté : annule sa réservation (`{ "id": 3 }`)                                                       |
 | `POST /api/admin/events`  | Admin : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`). `teamIds` suit l'ordre de `clubIds` : obligatoire pour un match, facultatif pour un entraînement |
@@ -150,6 +150,8 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `POST /api/admin/positions` | Admin : ajoute un poste (`{ "name": "Coach" }`)                                                         |
 | `PATCH /api/admin/positions` | Admin : renomme un poste, aussi pour les membres qui l'ont (`{ "id": 3, "name": "Coach" }`)             |
 | `DELETE /api/admin/positions` | Admin : supprime un poste, les membres qui l'ont n'en ont plus (`{ "id": 3 }`)                          |
+| `GET /api/admin/scores`   | Admin : matchs terminés qui attendent leur score                                                        |
+| `PATCH /api/admin/scores` | Admin : enregistre le score d'un match terminé (`{ "id": 3, "score": [64, 66] }`), ou le retire (`null`) |
 
 La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSite=Lax` et, en production, `Secure`. JavaScript ne peut pas lire le jeton et il n'est pas stocké dans `localStorage` ni dans la base. La base conserve normalement le compte et son hash de mot de passe ; elle ne sert pas d'écran d'administration.
 
@@ -213,6 +215,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   clubs.ts              Clubs, équipes, membres publics et matchs (US-22 à US-25)
   teams.ts              Gestion des équipes par un admin (US-27)
   membership.ts         Rejoindre un club et une équipe, choisir son poste (US-26, US-28)
+  scores.ts             Résultats publics et saisie des scores (US-20, US-21)
   positions.ts          Liste des postes et sa gestion par un admin (US-28)
   reservations.ts       Réserver et annuler (US-18, US-19)
   dispatch.ts           Choisit l'action d'une fonction Vercel qui gère plusieurs adresses
@@ -235,6 +238,7 @@ src/
     CalendarPage.tsx    Calendrier : MonthGrid, WeekGrid, EventList, EventChip, EventModal, EventFormModal (admin)
     ClubsPage.tsx ClubPage.tsx  Liste des clubs et page d'un club
     TeamsPanel.tsx      Équipes d'un club : les rejoindre, les gérer (admin)
+    ScoresPage.tsx ScoreFormModal.tsx  Scores (/scores) et leur saisie (admin)
     ClubMembership.tsx  Rejoindre ou quitter un club
     PositionsPanel.tsx  Liste des postes (admin)
     NameFormModal.tsx ConfirmModal.tsx  Modales communes : saisir un nom, confirmer une action

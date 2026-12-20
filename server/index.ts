@@ -11,6 +11,7 @@ import { createPosition, deletePosition, listPositions, renamePosition } from ".
 import { prisma } from "./prisma.js";
 import { cancelReservation, createReservation } from "./reservations.js";
 import { sendResult } from "./respond.js";
+import { listPendingScores, listScores, setScore } from "./scores.js";
 import { clearSessionCookie, readSession } from "./session.js";
 import { createTeam, deleteTeam, renameTeam } from "./teams.js";
 
@@ -143,6 +144,21 @@ app.patch("/api/admin/positions", async (request, response) => {
 app.delete("/api/admin/positions", async (request, response) => {
   const admin = await requireAdmin(request, response);
   if (admin) await sendResult(response, await deletePosition(request.body));
+});
+
+app.get("/api/admin/scores", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await listPendingScores());
+});
+
+app.patch("/api/admin/scores", async (request, response) => {
+  const admin = await requireAdmin(request, response);
+  if (admin) await sendResult(response, await setScore(request.body));
+});
+
+// Résultats des matchs, publics (US-20)
+app.get("/api/scores", async (_request, response) => {
+  await sendResult(response, await listScores());
 });
 
 // Calendrier, public : la session sert seulement à signaler les événements réservés.
