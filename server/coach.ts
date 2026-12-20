@@ -4,6 +4,7 @@ import { isRecord } from "./auth.js";
 import { readId } from "./events.js";
 import { canCoach, type CurrentUser } from "./guards.js";
 import { prisma } from "./prisma.js";
+import { cancelClosedTrainings } from "./reservations.js";
 import type { ApiResult } from "./respond.js";
 
 const NOT_YOUR_TEAM = "Seuls les coachs de cette équipe et les admins peuvent la composer.";
@@ -59,11 +60,16 @@ async function moveToTeam(
     }
   }
 
-  // Le club et l'équipe lus plus haut ne doivent pas avoir changé entre-temps.
-  const { count } = await prisma.user.updateMany({
-    where: { id: userId, clubId: player.clubId, equipeId: player.equipeId },
-    // Retiré de l'équipe : son poste, donné par le coach, est effacé.
-    data: teamId === null ? { equipeId: null, poste: null } : { equipeId: teamId },
+  const count = await prisma.$transaction(async (tx) => {
+    // Le club et l'équipe lus plus haut ne doivent pas avoir changé entre-temps.
+    const { count: moved } = await tx.user.updateMany({
+      where: { id: userId, clubId: player.clubId, equipeId: player.equipeId },
+      // Retiré de l'équipe : son poste, donné par le coach, est effacé.
+      data: teamId === null ? { equipeId: null, poste: null } : { equipeId: teamId },
+    });
+    // Ses inscriptions aux entraînements à venir de l'ancienne équipe sont annulées (#89).
+    if (moved === 1) await cancelClosedTrainings(tx, userId, { team: teamId });
+    return moved;
   });
   return count === 1 ? { status: 200, body: {} } : changedMeanwhile();
 }
