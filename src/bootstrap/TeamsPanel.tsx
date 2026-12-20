@@ -138,7 +138,8 @@ export default function TeamsPanel({
           onClose={close}
           onDone={onChanged}
         >
-          L'équipe « {dialog.team.name} » sera supprimée.
+          L'équipe « {dialog.team.name} » sera supprimée. Ses matchs et ses
+          entraînements restent au calendrier, sans équipe.
           {dialog.team.players.length > 0 ? " Ses joueurs resteront membres du club." : null}
         </ConfirmModal>
       ) : null}

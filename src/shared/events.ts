@@ -9,6 +9,12 @@ export interface Club {
   district: string;
 }
 
+export interface Team {
+  id: number;
+  name: string;
+  clubId: number;
+}
+
 export interface Venue {
   id: number;
   name: string;
@@ -26,6 +32,11 @@ export interface ClubEvent {
   venue: Venue;
   /** Un club pour un entraînement, deux pour un match (domicile en premier). */
   clubIds: number[];
+  /**
+   * L'équipe de chaque club, dans le même ordre que clubIds. null : tout le club pour un
+   * entraînement, équipe inconnue pour un match (équipe supprimée ou match plus ancien).
+   */
+  teams: (Pick<Team, "id" | "name"> | null)[];
   description: string | null;
   capacity: number;
   spotsLeft: number;
@@ -37,6 +48,8 @@ export interface ClubEvent {
 export interface EventsData {
   events: ClubEvent[];
   clubs: Club[];
+  /** Pour le filtre et le formulaire du calendrier : vide hors du calendrier. */
+  teams: Team[];
   venues: Venue[];
 }
 

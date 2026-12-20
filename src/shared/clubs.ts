@@ -42,6 +42,9 @@ export interface ClubMatch {
   home: string;
   /** null si le club visiteur a été supprimé. */
   away: string | null;
+  /** null si l'équipe a été supprimée, ou pour un match plus ancien que les équipes. */
+  homeTeam: string | null;
+  awayTeam: string | null;
   /** [domicile, visiteur], null tant que le score n'est pas saisi. */
   score: [number, number] | null;
 }

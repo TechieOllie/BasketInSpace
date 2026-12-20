@@ -164,6 +164,9 @@ function MatchList({
             >
               <span className="sb-club-match__text d-flex flex-column">
                 <span className="fw-bold">{match.home} vs {match.away ?? "adversaire retiré"}</span>
+                {match.homeTeam && match.awayTeam ? (
+                  <span className="small">{match.homeTeam} vs {match.awayTeam}</span>
+                ) : null}
                 <span className="small text-body-secondary">
                   {formatLongDate(start.slice(0, 10))} {start.slice(0, 4)}, {formatTime(start)} · {match.venue} ({match.planet})
                 </span>

@@ -172,7 +172,7 @@ En tant qu'**administrateur**, je veux créer, modifier et supprimer des entraî
 
 **Critères d'acceptation :**
 
-- Un match oppose deux équipes ; un entraînement concerne une seule équipe.
+- Un match oppose deux équipes de clubs différents ; un entraînement concerne tout un club ou une seule de ses équipes.
 - Le lieu est choisi parmi les lieux existants ; je peux en ajouter un nouveau s'il n'existe pas encore.
 
 ---
