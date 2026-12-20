@@ -63,6 +63,7 @@ export default function AuthPage({
       const result = await response.json().catch(() => null) as { error?: string } | null;
 
       if (!response.ok) {
+        setIsSubmitting(false);
         setNotice(
           result?.error ??
             (isLogin ? "Impossible de se connecter." : "Impossible de créer le compte."),
@@ -71,11 +72,11 @@ export default function AuthPage({
       }
 
       // Rechargement complet : App relit la session via /api/auth/me.
+      // Le bouton reste désactivé jusqu'au rechargement.
       window.location.href = "/";
     } catch (error: unknown) {
       console.error("Erreur de connexion à l'API :", error);
       setNotice("Le serveur est indisponible. Vérifiez que l'API est démarrée.");
-    } finally {
       setIsSubmitting(false);
     }
   }
