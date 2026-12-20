@@ -10,6 +10,7 @@ const CalendarPage = lazy(() => loadPages().then((m) => ({ default: m.CalendarPa
 const AuthPage = lazy(() => loadPages().then((m) => ({ default: m.AuthPage })));
 const ClubPage = lazy(() => loadPages().then((m) => ({ default: m.ClubPage })));
 const ClubsPage = lazy(() => loadPages().then((m) => ({ default: m.ClubsPage })));
+const ScoresPage = lazy(() => loadPages().then((m) => ({ default: m.ScoresPage })));
 const ShopPage = lazy(() => loadPages().then((m) => ({ default: m.ShopPage })));
 const AccountPage = lazy(() => loadPages().then((m) => ({ default: m.AccountPage })));
 const AdminPage = lazy(() => loadPages().then((m) => ({ default: m.AdminPage })));
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/calendrier" element={<CalendarPage user={user} onLogout={onLogout} />} />
           <Route path="/clubs" element={<ClubsPage user={user} onLogout={onLogout} />} />
           <Route path="/clubs/:id" element={<ClubPage user={user} sessionChecked={sessionChecked} onUserChange={setUser} onLogout={onLogout} />} />
+          <Route path="/scores" element={<ScoresPage user={user} onLogout={onLogout} />} />
           <Route path="/boutique" element={<ShopPage user={user} onLogout={onLogout} />} />
           <Route path="/connexion" element={<AuthPage initialMode="login" user={user} />} />
           <Route path="/inscription" element={<AuthPage initialMode="register" user={user} />} />

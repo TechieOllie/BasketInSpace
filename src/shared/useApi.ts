@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { callApi } from "./api";
 
-/** Lit une adresse de l'API, et la relit si elle change ou avec reload(). */
-export function useApi<T>(url: string, fallbackError: string) {
+/** Lit une adresse de l'API, et la relit si elle change ou avec reload(). Avec null, ne lit rien. */
+export function useApi<T>(url: string | null, fallbackError: string) {
   const [result, setResult] = useState<{ url: string; data: T | null; error: string } | null>(null);
 
   const load = useCallback(async () => {
+    if (url === null) return null;
     const response = await callApi<T>(url, "GET");
     return response.ok
       ? { url, data: response.data, error: "" }
@@ -15,7 +16,7 @@ export function useApi<T>(url: string, fallbackError: string) {
   // Après un changement de page, la réponse de l'ancienne adresse est ignorée.
   const reload = useCallback(async () => {
     const next = await load();
-    setResult((current) => (current?.url === next.url ? next : current));
+    setResult((current) => (next && current?.url === next.url ? next : current));
   }, [load]);
 
   useEffect(() => {

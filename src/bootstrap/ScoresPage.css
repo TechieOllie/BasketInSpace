@@ -1,0 +1,34 @@
+/* BasketInSpace · page Scores. */
+
+.sb-scores-main { min-height: 60vh; }
+.sb-scores-panel { border-radius: 32px; padding: clamp(20px, 3vw, 28px); }
+.sb-scores-error { color: var(--sb-danger); font-weight: 700; }
+
+.sb-scores > li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--sb-line);
+}
+.sb-scores > li:first-child { padding-top: 0; }
+.sb-scores > li:last-child { padding-bottom: 0; border-bottom: 0; }
+.sb-score__info { text-align: center; }
+
+/* Le score reste au centre, quelle que soit la longueur des noms */
+.sb-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 3vw, 32px);
+  width: 100%;
+}
+.sb-score__side { overflow-wrap: anywhere; }
+.sb-score__side:first-child { text-align: end; }
+.sb-score__points { font-size: clamp(18px, 3vw, 26px); font-weight: 700; white-space: nowrap; }
+
+/* Mobile : « BasketInSpace » tient sur une ligne à côté du score */
+@media (max-width: 575.98px) {
+  .sb-score { gap: 10px; }
+  .sb-score__side { font-size: 14px; }
+}

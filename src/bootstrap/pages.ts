@@ -6,6 +6,7 @@ export { default as CalendarPage } from "./CalendarPage";
 export { default as AuthPage } from "./AuthPage";
 export { default as ClubPage } from "./ClubPage";
 export { default as ClubsPage } from "./ClubsPage";
+export { default as ScoresPage } from "./ScoresPage";
 export { default as ShopPage } from "./ShopPage";
 export { default as AccountPage } from "./AccountPage";
 export { default as AdminPage } from "./AdminPage";

@@ -24,7 +24,11 @@ const LIEUX = [
 
 // jour : nombre de jours après aujourd'hui. Deux clubs pour un match (leur équipe A), un pour
 // un entraînement (equipe : indice dans EQUIPES, absent pour une séance de tout le club).
+// score : [domicile, visiteur] d'un match passé, absent s'il reste à saisir.
 const EVENEMENTS = [
+  { jour: -12, heure: 20, minutes: 120, titre: "Satellites de Titan vs Comètes de Mars", lieu: 4, clubs: [3, 1], capacite: 160, score: [58, 71] },
+  { jour: -6, heure: 20, minutes: 120, titre: "Nébuleuses d'Orion vs BasketInSpace", lieu: 3, clubs: [2, 0], capacite: 150, score: [64, 66] },
+  { jour: -2, heure: 19, minutes: 120, titre: "Comètes de Mars vs Nébuleuses d'Orion", lieu: 2, clubs: [1, 2], capacite: 180 },
   { jour: -4, heure: 18, minutes: 90, titre: "Entraînement en apesanteur", lieu: 0, clubs: [0], capacite: 12 },
   { jour: 1, heure: 17, minutes: 60, titre: "Séance découverte", lieu: 1, clubs: [0], capacite: 10, description: "Pour les nouveaux joueurs : prise en main des rebonds en faible gravité." },
   { jour: 2, heure: 18, minutes: 90, titre: "Tirs en gravité réduite", lieu: 2, clubs: [1], equipe: 0, capacite: 14 },
@@ -63,7 +67,7 @@ for (const lieu of LIEUX) {
 if ((await prisma.evenement.count()) > 0) {
   console.log("Clubs, équipes et lieux en place. Le calendrier contient déjà des événements : rien n'y est ajouté.");
 } else {
-  for (const { jour, heure, minutes, lieu, clubs, equipe, ...details } of EVENEMENTS) {
+  for (const { jour, heure, minutes, lieu, clubs, equipe, score, ...details } of EVENEMENTS) {
     const debut = new Date();
     debut.setDate(debut.getDate() + jour);
     debut.setHours(heure, 0, 0, 0);
@@ -76,6 +80,8 @@ if ((await prisma.evenement.count()) > 0) {
         debut,
         fin: new Date(debut.getTime() + minutes * 60_000),
         lieuId: lieuIds[lieu],
+        scoreHote: score?.[0],
+        scoreInvite: score?.[1],
         clubHoteId: clubIds[clubs[0]],
         clubInviteId: match ? clubIds[clubs[1]] : null,
         equipeHoteId: match ? equipeIds[clubs[0]][0] : equipe === undefined ? null : equipeIds[clubs[0]][equipe],
