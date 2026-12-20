@@ -8,6 +8,7 @@ import { useApi } from "../shared/useApi";
 import CartModal from "./CartModal";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
+import { SearchIcon } from "../shared/Icons";
 import StarSky from "../shared/StarSky";
 import "./ShopPage.css";
 
@@ -64,7 +65,7 @@ export default function ShopPage({
         <header className="mb-4 mb-lg-5 d-flex flex-wrap align-items-end justify-content-between gap-3">
           <div>
             <h1 className="sb-display sb-title sb-title-3d mb-3">La boutique</h1>
-            <p className="fs-5 text-body-secondary m-0 sb-shop-lead">
+            <p className="fs-5 text-body-secondary m-0 sb-lead">
               Équipement sportif et matériel à acheter, réunis au même endroit.
             </p>
           </div>
@@ -96,7 +97,7 @@ export default function ShopPage({
               {visibleItems.length > 1 ? "articles" : "article"}
             </p>
             <label className="sb-search sb-shop-search d-flex align-items-center gap-2">
-              <span aria-hidden="true">⌕</span>
+              <SearchIcon />
               <span className="visually-hidden">Rechercher un article</span>
               <input
                 type="search"

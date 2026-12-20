@@ -43,7 +43,7 @@ export default function AccountPage({
       <main className="container py-5">
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d mb-3">Mon compte</h1>
-          <p className="fs-5 text-body-secondary m-0 sb-account-lead">
+          <p className="fs-5 text-body-secondary m-0 sb-lead">
             Gardez votre profil de joueur à jour, retrouvez vos commandes, changez votre mot de passe ou supprimez votre compte.
           </p>
         </header>

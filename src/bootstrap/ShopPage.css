@@ -1,7 +1,6 @@
 /* BasketInSpace · page Boutique. Recherche et compteur : bridge.css. */
 
 .sb-shop-main { min-height: 60vh; }
-.sb-shop-lead { max-width: 640px; }
 .sb-shop-panel { border-radius: 32px; padding: clamp(20px, 4vw, 40px); }
 
 .sb-shop-toolbar {

@@ -12,3 +12,4 @@ export { default as AccountPage } from "./AccountPage";
 export { default as AdminPage } from "./AdminPage";
 export { default as ReservationPage } from "./ReservationPage";
 export { default as LegalPage } from "./LegalPage";
+export { default as NotFoundPage } from "./NotFoundPage";

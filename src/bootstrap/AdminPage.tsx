@@ -1,6 +1,7 @@
 // Administration (US-10, #50) : rôles des membres, liste des postes (US-28) et boutique (US-14).
 // La page n'est affichée qu'aux admins, mais c'est l'API (requireAdmin) qui fait foi.
 import { useEffect, useMemo, useState } from "react";
+import { SearchIcon } from "../shared/Icons";
 import StarSky from "../shared/StarSky";
 import { callApi } from "../shared/api";
 import type { Role, User } from "../shared/types";
@@ -78,7 +79,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
       <main className="container py-5">
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d sb-title--long mb-3">Administration</h1>
-          <p className="fs-5 text-body-secondary m-0 sb-account-lead">
+          <p className="fs-5 text-body-secondary m-0 sb-lead">
             Choisissez qui peut gérer le site, qui arbitre les matchs, quels postes sont proposés et ce que vend la boutique. Un arbitre
             n'appartient à aucun club : il est tiré au sort à la création de chaque match et en saisit le score. Les admins gèrent aussi les événements
             depuis le calendrier, les équipes depuis la page de chaque club et les scores depuis la
@@ -92,14 +93,14 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
               <h2 id="admin-members" className="sb-display sb-account-section__title m-0">Membres</h2>
               {users ? (
                 <p className="sb-count m-0">
-                  <span className="sb-count__number">{users.length}</span> inscrits, dont{" "}
+                  <span className="sb-count__number">{users.length}</span> {users.length > 1 ? "inscrits" : "inscrit"}, dont{" "}
                   <span className="sb-count__number">{adminCount}</span> {adminCount > 1 ? "admins" : "admin"} et{" "}
                   <span className="sb-count__number">{refereeCount}</span> {refereeCount > 1 ? "arbitres" : "arbitre"}
                 </p>
               ) : null}
             </div>
             <label className="sb-search d-flex align-items-center gap-2">
-              <span aria-hidden="true">⌕</span>
+              <SearchIcon />
               <span className="visually-hidden">Rechercher un membre</span>
               <input
                 type="search"

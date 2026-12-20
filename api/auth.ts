@@ -17,19 +17,11 @@ const ACTIONS: Actions = {
   me: { GET: readMe },
 };
 
+// Un visiteur sans session (ou dont le compte a été supprimé) reçoit { user: null } : ce n'est pas
+// une erreur, et le navigateur n'affiche donc pas de 401 dans la console à chaque page.
 async function readMe(request: ApiRequest, response: ApiResponse) {
   const session = await readSession(request);
-  if (!session) {
-    response.status(401).json({ error: "Session absente ou expirée." });
-    return;
-  }
-
-  const user = await getSessionUser(session.userId);
-  if (!user) {
-    response.status(401).json({ error: "Compte introuvable." });
-    return;
-  }
-
+  const user = session ? await getSessionUser(session.userId) : null;
   response.status(200).json({ user });
 }
 

@@ -52,8 +52,8 @@ export default function TeamsPanel({
   // Le coach s'est ajouté à une équipe ou s'en est retiré : son profil change aussi.
   async function onRosterChanged(selfChanged: boolean) {
     if (!selfChanged) return onChanged();
-    const result = await callApi<{ user: User }>("/api/auth/me", "GET");
-    if (result.ok) await onMembershipChange(result.data.user);
+    const result = await callApi<{ user: User | null }>("/api/auth/me", "GET");
+    if (result.ok && result.data.user) await onMembershipChange(result.data.user);
     else await onChanged();
   }
 
@@ -126,7 +126,9 @@ export default function TeamsPanel({
                 {team.coaches.length > 0 ? (
                   <span className="sb-club-coach-tag">Coach : {team.coaches.map((coach) => coach.pseudo).join(", ")}</span>
                 ) : (
-                  <span className="text-body-secondary">Pas encore de coach.</span>
+                  <span className="text-body-secondary">
+                    {team.players.length === 0 ? "Pas encore de coach ni de joueur." : "Pas encore de coach."}
+                  </span>
                 )}
               </p>
               {user && canCompose(team) ? (
@@ -138,7 +140,7 @@ export default function TeamsPanel({
                   onChanged={onRosterChanged}
                 />
               ) : team.players.length === 0 ? (
-                <p className="small text-body-secondary mt-1 mb-0">Aucun joueur pour le moment.</p>
+                team.coaches.length > 0 ? <p className="small text-body-secondary mt-1 mb-0">Aucun joueur pour le moment.</p> : null
               ) : (
                 <ul className="list-unstyled mt-2 mb-0">
                   {team.players.map((player) => (

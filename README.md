@@ -120,14 +120,14 @@ const users = await prisma.user.findMany();
 
 ## API
 
-L'API est une application [Express 5](https://expressjs.com) déclarée dans `server/app.ts` et lancée par `server/index.ts`. Elle lit `DATABASE_URL` dans `.env` et écoute sur le port 3001 (modifiable avec la variable `PORT`).
+En local, l'API est une application [Express 5](https://expressjs.com) déclarée dans `server/app.ts` et lancée par `server/index.ts` : elle sert les fonctions Vercel du dossier `api/` telles quelles. Elle lit `DATABASE_URL` dans `.env` et écoute sur le port 3001 (modifiable avec la variable `PORT`).
 
 | Route                     | Ce qu'elle fait                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `GET /api/health`         | Répond `{ "status": "ok" }` : sert à vérifier que l'API tourne                                          |
 | `POST /api/auth/register` | Crée un compte et ouvre une session. Le mot de passe est haché (scrypt)                                |
 | `POST /api/auth/login`    | Vérifie l'e-mail (ou le pseudo) et le mot de passe, puis ouvre une session                              |
-| `GET /api/auth/me`        | Renvoie l'utilisateur associé au cookie de session valide                                               |
+| `GET /api/auth/me`        | Renvoie l'utilisateur associé au cookie de session, ou `{ "user": null }` sans session valide          |
 | `POST /api/auth/logout`   | Efface le cookie de session                                                                             |
 | `PATCH /api/account`      | Connecté : modifie les informations du compte (US-29)                                                   |
 | `POST /api/account/password` | Connecté : change le mot de passe (`motDePasseActuel`, `nouveauMotDePasse`)                         |
@@ -169,7 +169,7 @@ La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSit
 
 Configurez `AUTH_TOKEN_SECRET` avec une valeur aléatoire d'au moins 32 caractères dans `.env` en local et dans les variables Vercel en production. Générez-en une avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ne committez jamais la vraie valeur.
 
-Pour ajouter une route, ajoutez-la dans `server/app.ts` avec un chemin qui commence par `/api/`, pour que le proxy de Vite la transmette, et ajoutez-la aussi côté Vercel dans `api/`. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`, `shop.ts`...), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`.
+Les routes ne sont écrites qu'une fois, dans `api/` : `server/app.ts` les reprend pour l'API locale et les tests. L'offre gratuite de Vercel limite `api/` à 12 fichiers : ajoutez si possible l'action à un fichier existant (`auth.ts`, `account.ts`, `admin.ts`, `shop.ts`...), qui répond à toutes les adresses `/api/auth/...` grâce à `server/dispatch.ts` et à `vercel.json`. Un nouveau fichier de `api/` doit aussi être ajouté à la liste de `server/app.ts`.
 
 ### Rôles (US-10)
 
@@ -203,10 +203,11 @@ L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. 
 Pour activer l'inscription sur le site déployé :
 
 1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
-2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, `20261220175029_equipes_evenements`, `20261220204855_proprietaires_et_coachs`, `20261220230000_inscriptions_entrainements`, puis `20261220233000_arbitres`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, `20261220175029_equipes_evenements`, `20261220204855_proprietaires_et_coachs`, `20261220230000_inscriptions_entrainements`, `20261220233000_arbitres`, puis `20261221120000_boutique`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
 3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
 4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
 5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
+6. Facultatif : ajoutez les données de démonstration (clubs, équipes, événements, articles) avec `npm run db:seed`, lancé avec les variables Turso. Sous Linux ou macOS : `TURSO_DATABASE_URL="$(turso db show basketinspace --url)" TURSO_AUTH_TOKEN="$(turso db tokens create basketinspace --expiration 1d)" npm run db:seed`. Le script n'ajoute que ce qui manque et ne supprime rien. Relancé un autre jour, il ajoute une nouvelle série d'événements à venir : pratique quand le calendrier de démonstration est passé.
 
 En local, l'API continue d'utiliser `DATABASE_URL="file:./prisma/dev.db"` et `npm run db:migrate`. Turso n'est utilisé que si `TURSO_DATABASE_URL` est défini.
 
@@ -229,7 +230,7 @@ prisma/
   schema.prisma         Modèles de la base de données
   migrations/           Migrations SQL versionnées
 server/                 L'API (Node, jamais envoyée au navigateur)
-  app.ts                Application Express : toutes les routes (utilisée par index.ts et les tests)
+  app.ts                Application Express : sert les fonctions de api/ (utilisée par index.ts et les tests)
   index.ts              Serveur Express local (npm run dev:api)
   auth.ts               Logique partagée d'inscription et de connexion
   account.ts            Modification, mot de passe et suppression du compte (US-29)
@@ -247,7 +248,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   guards.ts             requireUser / requireAdmin : vérifient la session et le rôle
   respond.ts            Applique le cookie de session et envoie la réponse
   prisma.ts             Client Prisma partagé
-api/                    Fonctions Vercel (mêmes routes que server/app.ts)
+api/                    Fonctions Vercel : toutes les routes, servies aussi en local par server/app.ts
 scripts/set-role.ts     Donne ou retire le rôle admin (npm run user:role)
 scripts/normalize-phones.ts  Remet les téléphones au format de #58 (npm run db:phones)
 scripts/seed.ts         Données de démonstration (npm run db:seed)

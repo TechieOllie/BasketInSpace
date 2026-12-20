@@ -16,6 +16,7 @@ const AccountPage = lazy(() => loadPages().then((m) => ({ default: m.AccountPage
 const AdminPage = lazy(() => loadPages().then((m) => ({ default: m.AdminPage })));
 const ReservationPage = lazy(() => loadPages().then((m) => ({ default: m.ReservationPage })));
 const LegalPage = lazy(() => loadPages().then((m) => ({ default: m.LegalPage })));
+const NotFoundPage = lazy(() => loadPages().then((m) => ({ default: m.NotFoundPage })));
 import ScrollManager from "./ScrollManager";
 import { isAdmin, type User } from "./shared/types";
 
@@ -29,9 +30,8 @@ export default function App() {
 
     fetch("/api/auth/me")
       .then(async (response) => {
-        if (response.status === 401) return null;
         if (!response.ok) throw new Error(`Session request failed: ${response.status}`);
-        const result = await response.json() as { user: User };
+        const result = await response.json() as { user: User | null };
         return result.user;
       })
       .then((sessionUser) => {
@@ -98,7 +98,7 @@ export default function App() {
                 : <Navigate to={user ? "/" : "/connexion"} replace />
             }
           />
-          <Route path="*" element={<HomePage user={user} onLogout={onLogout} />} />
+          <Route path="*" element={<NotFoundPage user={user} onLogout={onLogout} />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

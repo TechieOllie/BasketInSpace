@@ -42,7 +42,7 @@ export default function ReservationPage({ user, onLogout }: { user: User; onLogo
       <main className="container py-5">
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d sb-title--long mb-3">Réservations</h1>
-          <p className="fs-5 text-body-secondary m-0 sb-cal-lead">
+          <p className="fs-5 text-body-secondary m-0 sb-lead">
             Retrouvez les matchs de votre équipe et vos inscriptions, et choisissez votre prochain
             entraînement ou le prochain match où vous serez spectateur.
           </p>

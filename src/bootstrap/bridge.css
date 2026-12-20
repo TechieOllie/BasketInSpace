@@ -112,7 +112,6 @@
 
 /* Pied de page flottant */
 .sb-footer-panel { border-radius: 32px; }
-.sb-foot-links .me-n-pill { margin: 0 -12px 0 0; }
 
 /* ---------- Pastille de membre (MemberOrb.tsx) ----------
    Un ballon-planète : reflet en haut à gauche, ombre opposée, deux coutures courbes
@@ -256,8 +255,6 @@
   border: 1px solid var(--sb-line);
   border-radius: 999px;
   color: var(--sb-muted);
-  font-size: 22px;
-  line-height: 1;
 }
 .sb-search:focus-within { border-color: var(--sb-cool); }
 .sb-search input {
