@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { Prisma, type Role } from "../src/generated/prisma/client.js";
 import { prisma } from "./prisma.js";
+import { INVALID_PHONE_MESSAGE, isValidPhone, normalizePhone } from "../src/shared/phone.js";
 import { isSessionSecretConfigured } from "./session.js";
 
 export interface AuthResult {
@@ -68,6 +69,11 @@ export async function registerAccount(body: unknown): Promise<AuthResult> {
       status: 503,
       body: { error: "Le service de session n'est pas configuré." },
     };
+  }
+
+  const phoneError = checkPhone(body);
+  if (phoneError) {
+    return phoneError;
   }
 
   const input = parseRegistrationInput(body);
@@ -175,6 +181,21 @@ function parseRegistrationInput(body: unknown): RegistrationInput | null {
   return { ...profile, motDePasse };
 }
 
+// Renvoie une erreur 400 précise si le téléphone est rempli mais mal formé.
+// Les autres champs gardent le message général de l'appelant.
+export function checkPhone(body: unknown): AuthResult | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const telephone = readText(body.telephone);
+  if (telephone && !isValidPhone(telephone)) {
+    return { status: 400, body: { error: INVALID_PHONE_MESSAGE } };
+  }
+
+  return null;
+}
+
 // Champs communs à l'inscription et à la modification du compte (US-08, US-29).
 export function parseProfileInput(body: unknown): ProfileInput | null {
   if (!isRecord(body)) {
@@ -185,7 +206,9 @@ export function parseProfileInput(body: unknown): ProfileInput | null {
   const prenom = readText(body.prenom);
   const pseudo = readText(body.pseudo);
   const email = readText(body.email)?.toLowerCase();
-  const telephone = readText(body.telephone);
+  // Téléphone facultatif : enregistré sous une seule forme (06 12 34 56 78), voir src/shared/phone.ts.
+  const phoneText = readText(body.telephone);
+  const telephone = phoneText === null ? null : normalizePhone(phoneText);
   const planete = readText(body.planete);
   const district = readText(body.district);
   // Champs facultatifs : absents ou vides → null ; une année saisie doit rester valide.
@@ -197,6 +220,7 @@ export function parseProfileInput(body: unknown): ProfileInput | null {
     !prenom ||
     !pseudo ||
     !email ||
+    (phoneText !== null && telephone === null) ||
     !planete ||
     !district ||
     (yearGiven && anneeNaissance === null) ||

@@ -80,6 +80,7 @@ Autres scripts :
 | `npm run db:seed`    | Ajoute les clubs, lieux et événements de démonstration (sans doublon)           |
 | `npm run db:studio`  | Ouvre Prisma Studio sur la base locale pour voir et modifier les données        |
 | `npm run user:role -- <pseudo> [ADMIN\|USER]` | Donne (ou retire) le rôle administrateur à un compte          |
+| `npm run db:phones [-- --apply]`  | Remet les téléphones enregistrés au bon format, vide les invalides (sans `--apply` : liste seulement) |
 
 Les polices (Unbounded, Manrope) sont chargées depuis Google Fonts : il faut une connexion internet.
 
@@ -162,6 +163,8 @@ Utilisez `requireUser` pour une route réservée aux comptes connectés. Côté 
 
 Le premier administrateur se crée en ligne de commande, après s'être inscrit sur le site : `npm run user:role -- <pseudo>`. En production, lancez la même commande avec `TURSO_DATABASE_URL` et `TURSO_AUTH_TOKEN` définis. Il peut ensuite nommer les autres admins depuis la page `/admin`.
 
+Après le déploiement de la validation du téléphone (#58), lancez `npm run db:phones` avec ces mêmes variables pour lister les anciens numéros mal formés, puis `npm run db:phones -- --apply` pour les remettre en forme (ou vider ceux qui sont invalides) : sinon, leurs comptes ne pourraient plus enregistrer « Mon compte » sans corriger le téléphone.
+
 ## Déploiement (Vercel)
 
 Le site est hébergé sur [Vercel](https://vercel.com), relié au dépôt GitHub :
@@ -205,6 +208,7 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   prisma.ts             Client Prisma partagé
 api/                    Fonctions Vercel (mêmes routes que server/index.ts)
 scripts/set-role.ts     Donne ou retire le rôle admin (npm run user:role)
+scripts/normalize-phones.ts  Remet les téléphones au format de #58 (npm run db:phones)
 scripts/seed.ts         Données de démonstration (npm run db:seed)
 scripts/studio.ts       Lance Prisma Studio sur la base SQLite locale (npm run db:studio)
 tsconfig.server.json    Compilation de l'API dans dist-server/
