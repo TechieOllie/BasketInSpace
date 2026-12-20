@@ -1,0 +1,18 @@
+meta {
+  name: Create team
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/admin/teams
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "clubId": 1,
+    "name": "Équipe A"
+  }
+}

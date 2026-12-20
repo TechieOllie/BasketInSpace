@@ -1,0 +1,17 @@
+meta {
+  name: Delete team
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/teams
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": 1
+  }
+}

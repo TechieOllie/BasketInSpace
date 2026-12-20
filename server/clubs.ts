@@ -1,5 +1,5 @@
-// Clubs, membres et matchs, visibles par tous (US-22, US-23, US-24, #16).
-import type { ClubDetail, ClubMatch, ClubSummary } from "../src/shared/clubs.js";
+// Clubs, équipes, membres et matchs, visibles par tous (US-22 à US-25, #16, #33).
+import type { ClubDetail, ClubMatch, ClubSummary, TeamPlayer } from "../src/shared/clubs.js";
 import type { Prisma } from "../src/generated/prisma/client.js";
 import { prisma } from "./prisma.js";
 import type { ApiResult } from "./respond.js";
@@ -47,8 +47,11 @@ async function readClub(id: number): Promise<ClubDetail | null> {
   const [club, upcoming, results] = await Promise.all([
     prisma.club.findUnique({
       where: { id },
-      // Seuls le pseudo et le poste sont lus : le reste du compte est privé.
-      include: { membres: { select: { pseudo: true, poste: true }, orderBy: { pseudo: "asc" } } },
+      // Seuls le pseudo, le poste et l'équipe sont lus : le reste du compte est privé.
+      include: {
+        membres: { select: { pseudo: true, poste: true, equipeId: true }, orderBy: { pseudo: "asc" } },
+        equipes: { select: { id: true, nom: true }, orderBy: { nom: "asc" } },
+      },
     }),
     prisma.evenement.findMany({
       where: { ...matches, debut: { gt: now } },
@@ -67,7 +70,15 @@ async function readClub(id: number): Promise<ClubDetail | null> {
 
   return {
     ...toSummary(club),
-    members: club.membres.map((member) => ({ pseudo: member.pseudo, position: member.poste })),
+    members: club.membres.map((member) => ({
+      ...toMember(member),
+      team: club.equipes.find((team) => team.id === member.equipeId)?.nom ?? null,
+    })),
+    teams: club.equipes.map((team) => ({
+      id: team.id,
+      name: team.nom,
+      players: club.membres.filter((member) => member.equipeId === team.id).map(toMember),
+    })),
     upcoming: upcoming.map(toMatch),
     results: results.map(toMatch),
   };
@@ -82,6 +93,10 @@ function toSummary(row: ClubRow): ClubSummary {
     district: row.district,
     description: row.description,
   };
+}
+
+function toMember(row: { pseudo: string; poste: string | null }): TeamPlayer {
+  return { pseudo: row.pseudo, position: row.poste };
 }
 
 function toMatch(row: MatchRow): ClubMatch {

@@ -31,10 +31,24 @@ model Club {
   description String
 
   membres          User[]
+  equipes          Equipe[]
   evenementsHote   Evenement[] @relation("ClubHote")
   evenementsInvite Evenement[] @relation("ClubInvite")
 }
 
+// Supprimer une équipe garde ses joueurs dans le club (US-27) : leur equipeId devient null.
+model Equipe {
+  id     Int    @id @default(autoincrement())
+  nom    String
+  clubId Int
+
+  club    Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  joueurs User[]
+
+  @@unique([clubId, nom])
+}
+
+// equipeId est facultatif, et désigne toujours une équipe du club du membre (US-26).
 model User {
   id             Int     @id @default(autoincrement())
   nom            String
@@ -50,9 +64,11 @@ model User {
   motDePasse     String
   role           Role    @default(USER)
   clubId         Int?
+  equipeId       Int?
   poste          String?
 
   club         Club?         @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  equipe       Equipe?       @relation(fields: [equipeId], references: [id], onDelete: SetNull)
   reservations Reservation[]
   commandes    Commande[]
 }

@@ -171,7 +171,7 @@ export function readEventId(body: unknown): number | null {
   return isRecord(body) ? readId(body.id) : null;
 }
 
-function readId(value: unknown): number | null {
+export function readId(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
