@@ -337,6 +337,7 @@ En tant que **joueur**, je veux m'inscrire aux entraînements de mon équipe, af
 
 - Je ne peux m'inscrire qu'aux entraînements de mon équipe, ou de tout mon club.
 - Les joueurs inscrits comptent dans la capacité de l'entraînement : l'inscription est impossible s'il est complet.
+- Si je quitte mon équipe ou mon club, mes inscriptions aux entraînements à venir sont annulées ; mes inscriptions passées sont conservées.
 - Mon coach voit qui est inscrit.
 
 ### US-35 – Voir les matchs où je joue (#89)
