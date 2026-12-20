@@ -1,3 +1,4 @@
+// Boutique (US-12, #17, #60). Même gabarit que Calendrier et Administration : titre, puis panneau en verre.
 import { useMemo, useState } from "react";
 import type { User } from "../shared/types";
 import Footer from "./Footer";
@@ -48,12 +49,11 @@ export default function ShopPage({
     });
   }, [category, query]);
 
-  const emptyMessage =
-    category === "materiel"
-      ? "Aucun matériel sportif n’est actuellement proposé à la vente."
-      : query.trim()
-        ? "Aucun article ne correspond à cette recherche."
-        : "Aucun article n’est actuellement référencé dans cette catégorie.";
+  const empty = query.trim()
+    ? { title: "Aucun résultat.", text: `Aucun article ne correspond à « ${query.trim()} ».` }
+    : category === "all"
+      ? { title: "Les rayons sont vides pour le moment.", text: "Les premiers articles arriveront bientôt." }
+      : { title: "Ce rayon est vide pour le moment.", text: "Aucun article n’est proposé dans cette catégorie." };
 
   return (
     <div className="sb-page d-flex flex-column min-vh-100">
@@ -61,22 +61,15 @@ export default function ShopPage({
       <Navbar user={user} onLogout={onLogout} />
 
       <main className="container sb-shop-main py-5">
-        <header className="sb-shop-heading mb-4 mb-lg-5">
-          <div>
-            <p className="sb-shop-eyebrow mb-2">Équipement du club</p>
-            <h1 className="sb-display sb-title sb-title-3d mb-3">La boutique</h1>
-            <p className="fs-5 text-body-secondary m-0 sb-shop-lead">
-              Équipement sportif et matériel à acheter, réunis au même endroit.
-            </p>
-          </div>
-          <div className="sb-shop-count" aria-live="polite">
-            <span className="sb-shop-count__number">{visibleItems.length}</span>
-            <span>{visibleItems.length > 1 ? "articles" : "article"}</span>
-          </div>
+        <header className="mb-4 mb-lg-5">
+          <h1 className="sb-display sb-title sb-title-3d mb-3">La boutique</h1>
+          <p className="fs-5 text-body-secondary m-0 sb-shop-lead">
+            Équipement sportif et matériel à acheter, réunis au même endroit.
+          </p>
         </header>
 
-        <section aria-label="Catalogue de la boutique">
-          <div className="sb-shop-toolbar d-flex justify-content-between">
+        <section className="sb-glass border sb-shop-panel" aria-label="Catalogue de la boutique">
+          <div className="sb-shop-toolbar d-flex flex-wrap align-items-center">
             <div className="sb-shop-categories" role="group" aria-label="Catégories d’articles">
               {CATEGORIES.map((item) => (
                 <button
@@ -90,8 +83,12 @@ export default function ShopPage({
                 </button>
               ))}
             </div>
-            <label className="sb-shop-search d-flex align-items-center gap-2">
-              <span className="sb-shop-search__icon" aria-hidden="true">⌕</span>
+            <p className="sb-count m-0" aria-live="polite">
+              <span className="sb-count__number">{visibleItems.length}</span>{" "}
+              {visibleItems.length > 1 ? "articles" : "article"}
+            </p>
+            <label className="sb-search sb-shop-search d-flex align-items-center gap-2">
+              <span aria-hidden="true">⌕</span>
               <span className="visually-hidden">Rechercher un article</span>
               <input
                 type="search"
@@ -111,14 +108,11 @@ export default function ShopPage({
                       <img className="sb-shop-item__image w-100 h-100 object-fit-cover" src={item.photoUrl} alt={item.name} />
                     </div>
                     <div className="sb-shop-item__body">
-                      <div className="d-flex justify-content-between align-items-start gap-3">
-                        <h2 className="fs-5 fw-bold mb-2">{item.name}</h2>
-                        <span className="sb-shop-item__kind">Vente</span>
-                      </div>
+                      <h2 className="fs-5 fw-bold mb-2">{item.name}</h2>
                       <p className="text-body-secondary mb-4">{item.description}</p>
                       <div className="d-flex justify-content-between align-items-center gap-3 mt-auto">
                         <span className="fw-bold">
-                          {item.price} spacebucks
+                          {item.price.toLocaleString("fr")} spacebucks
                         </span>
                         <span className="small text-body-secondary">
                           {item.stock > 0 ? "Disponible" : "Indisponible"}
@@ -134,9 +128,8 @@ export default function ShopPage({
               <div className="sb-shop-empty__mark" aria-hidden="true">
                 <span />
               </div>
-              <p className="sb-shop-eyebrow mb-2">Catalogue en préparation</p>
-              <h2 className="sb-display fs-3 mb-2">Les rayons sont vides pour le moment.</h2>
-              <p className="text-body-secondary m-0">{emptyMessage}</p>
+              <h2 className="sb-display fs-3 mb-2">{empty.title}</h2>
+              <p className="text-body-secondary m-0">{empty.text}</p>
             </div>
           )}
         </section>

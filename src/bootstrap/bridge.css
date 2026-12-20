@@ -239,3 +239,35 @@
   .sb-account-pop { animation: none; }
   .sb-account-chip__caret { transition: none; }
 }
+
+/* ---------- Barre d'outils d'une liste : compteur et recherche (Administration, Boutique) ---------- */
+.sb-count { color: var(--sb-muted); }
+.sb-count__number {
+  color: var(--sb-text);
+  font-family: var(--sb-font-display);
+  font-weight: 700;
+}
+
+/* Recherche en pastille */
+.sb-search {
+  flex: 0 1 260px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--sb-line);
+  border-radius: 999px;
+  color: var(--sb-muted);
+  font-size: 22px;
+  line-height: 1;
+}
+.sb-search:focus-within { border-color: var(--sb-cool); }
+.sb-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--sb-text);
+  font: inherit;
+  font-size: 14px;
+}
+.sb-search input::placeholder { color: var(--sb-muted); }
