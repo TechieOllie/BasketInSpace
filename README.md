@@ -7,9 +7,9 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | Page                    | URL                          | État                                                           |
 | ----------------------- | ---------------------------- | -------------------------------------------------------------- |
 | Accueil                 | `/`                          | Terminée                                                       |
-| Calendrier              | `/calendrier`                | Reliée à la base ; les admins y gèrent les événements          |
+| Calendrier              | `/calendrier`                | Reliée à la base ; les admins et les coachs y gèrent les événements |
 | Réservations            | `/reservation`               | Mes réservations et événements à réserver                      |
-| Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes et coachs (gérés par les propriétaires du club et les admins), membres et rôles, prochains matchs, résultats |
+| Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes et coachs (gérés par les propriétaires du club et les admins), joueurs et postes (choisis par le coach), membres et rôles, prochains matchs, résultats |
 | Scores                  | `/scores`                    | Résultats des matchs ; les admins y saisissent les scores      |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
 | Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
@@ -131,9 +131,8 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `POST /api/account/password` | Connecté : change le mot de passe (`motDePasseActuel`, `nouveauMotDePasse`)                         |
 | `DELETE /api/account`     | Connecté : supprime le compte après vérification du mot de passe (`motDePasse`)                         |
 | `PATCH /api/account/club` | Connecté : rejoint un club (`{ "clubId": 1 }`) en quittant le précédent, ou le quitte (`null`)          |
-| `PATCH /api/account/team` | Connecté : rejoint une équipe de son club (`{ "teamId": 3 }`), ou la quitte (`null`)                    |
+| `PATCH /api/account/team` | Connecté : quitte son équipe (`{ "teamId": null }`) ; c'est le coach qui ajoute les joueurs         |
 | `GET /api/account/positions` | Connecté : liste des postes                                                                             |
-| `PATCH /api/account/position` | Connecté : choisit son poste (`{ "positionId": 2 }`), ou aucun (`null`)                                 |
 | `GET /api/admin/users`    | Admin : liste les comptes                                                                               |
 | `PATCH /api/admin/users`  | Admin : change le rôle d'un compte (`{ "id": 2, "role": "ADMIN" }`)                                     |
 | `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux ; `?id=` pour un seul    |
@@ -144,11 +143,12 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `DELETE /api/clubs/teams` | Propriétaire du club ou admin : supprime une équipe, ses joueurs restent dans le club (`{ "id": 3 }`)   |
 | `PUT /api/clubs/coaches`  | Propriétaire du club ou admin : remplace les coachs d'une équipe, choisis parmi les membres du club (`{ "teamId": 3, "userIds": [2, 5] }`) |
 | `PATCH /api/clubs/owners` | Admin : nomme un membre propriétaire de son club, ou lui retire ce rôle (`{ "clubId": 1, "userId": 2, "owner": true }`) |
+| `PATCH /api/clubs/players` | Coach de l'équipe ou admin : met un membre du club dans l'équipe (`{ "userId": 2, "teamId": 3 }`) ou l'en retire (`null`), ou lui donne un poste (`{ "userId": 2, "positionId": 1 }`) |
 | `POST /api/reservations`  | Connecté : réserve un événement à venir (`{ "id": 3 }`), refusé s'il est complet                        |
 | `DELETE /api/reservations` | Connecté : annule sa réservation (`{ "id": 3 }`)                                                       |
-| `POST /api/admin/events`  | Admin : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`). `teamIds` suit l'ordre de `clubIds` : obligatoire pour un match, facultatif pour un entraînement |
-| `PATCH /api/admin/events` | Admin : modifie un événement (mêmes champs, plus `id`)                                                  |
-| `DELETE /api/admin/events` | Admin : supprime un événement et ses réservations (`{ "id": 3 }`)                                      |
+| `POST /api/events`        | Admin, ou coach d'une des équipes : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`). `teamIds` suit l'ordre de `clubIds` : obligatoire pour un match, facultatif pour un entraînement créé par un admin (tout le club) |
+| `PATCH /api/events`       | Admin, ou coach d'une des équipes avant et après : modifie un événement (mêmes champs, plus `id`)       |
+| `DELETE /api/events`      | Admin, ou coach d'une des équipes : supprime un événement et ses réservations (`{ "id": 3 }`)          |
 | `POST /api/admin/positions` | Admin : ajoute un poste (`{ "name": "Meneur" }`)                                                         |
 | `PATCH /api/admin/positions` | Admin : renomme un poste, aussi pour les membres qui l'ont (`{ "id": 3, "name": "Meneur" }`)             |
 | `DELETE /api/admin/positions` | Admin : supprime un poste, les membres qui l'ont n'en ont plus (`{ "id": 3 }`)                          |
@@ -213,10 +213,11 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   auth.ts               Logique partagée d'inscription et de connexion
   account.ts            Modification, mot de passe et suppression du compte (US-29)
   admin.ts              Actions d'administration (US-10)
-  events.ts             Lecture et gestion des événements (US-15, US-17)
+  events.ts             Lecture et gestion des événements (US-15, US-17, US-33)
+  coach.ts              Composition d'une équipe par son coach (US-32)
   clubs.ts              Clubs, équipes, membres publics et matchs (US-22 à US-25)
   clubAdmin.ts          Équipes, coachs et propriétaires d'un club (US-27, US-30, US-31)
-  membership.ts         Rejoindre un club et une équipe, choisir son poste (US-26, US-28)
+  membership.ts         Rejoindre ou quitter un club, quitter son équipe (US-26)
   scores.ts             Résultats publics et saisie des scores (US-20, US-21)
   positions.ts          Liste des postes et sa gestion par un admin (US-28)
   reservations.ts       Réserver et annuler (US-18, US-19)
@@ -239,7 +240,8 @@ src/
     Navbar.tsx  Hero.tsx  Rules.tsx  Tiles.tsx  Footer.tsx
     CalendarPage.tsx    Calendrier : MonthGrid, WeekGrid, EventList, EventChip, EventModal, EventFormModal (admin)
     ClubsPage.tsx ClubPage.tsx  Liste des clubs et page d'un club
-    TeamsPanel.tsx      Équipes d'un club : les rejoindre, les gérer (admin)
+    TeamsPanel.tsx      Équipes d'un club : les gérer (propriétaire, admin), quitter la sienne
+    TeamRoster.tsx      Composition d'une équipe par son coach : joueurs et postes
     ScoresPage.tsx ScoreFormModal.tsx  Scores (/scores) et leur saisie (admin)
     ClubMembership.tsx  Rejoindre ou quitter un club
     PositionsPanel.tsx  Liste des postes (admin)

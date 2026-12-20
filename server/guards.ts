@@ -11,6 +11,8 @@ export interface CurrentUser {
   /** Club du compte, et s'il en est propriétaire (#87) : relus à chaque requête. */
   clubId: number | null;
   proprietaire: boolean;
+  /** Équipes que le compte coache (#88). */
+  entraine: { equipeId: number }[];
 }
 
 // Le rôle est relu en base à chaque requête (et non stocké dans le cookie) :
@@ -27,7 +29,10 @@ export async function requireUser(
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, pseudo: true, role: true, clubId: true, proprietaire: true },
+    select: {
+      id: true, pseudo: true, role: true, clubId: true, proprietaire: true,
+      entraine: { select: { equipeId: true } },
+    },
   });
   if (!user) {
     response.status(401).json({ error: "Compte introuvable." });
@@ -52,4 +57,10 @@ export async function requireAdmin(
   }
 
   return user;
+}
+
+/** Coach de cette équipe, ou admin (#88). null (aucune équipe) : réservé aux admins. */
+export function canCoach(user: CurrentUser, teamId: number | null): boolean {
+  if (user.role === "ADMIN") return true;
+  return teamId !== null && user.entraine.some((coached) => coached.equipeId === teamId);
 }

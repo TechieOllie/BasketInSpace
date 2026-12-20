@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import StarSky from "../shared/StarSky";
 import { callApi } from "../shared/api";
-import type { ClubDetail, Position } from "../shared/clubs";
+import type { ClubDetail } from "../shared/clubs";
 import { isAdmin, type User } from "../shared/types";
 import { useApi } from "../shared/useApi";
 import Footer from "./Footer";
@@ -50,7 +50,7 @@ export default function AccountPage({
 
           <div className="sb-glass border sb-account-panel">
             <ProfileSection user={user} onUserChange={onUserChange} />
-            <ClubSection user={user} onUserChange={onUserChange} />
+            <ClubSection user={user} />
             <PasswordSection />
             <DeleteSection onDeleted={() => onUserChange(null)} />
           </div>
@@ -165,66 +165,20 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
   );
 }
 
-// Le poste se choisit ici ; le club et l'équipe, sur la page du club.
-function ClubSection({ user, onUserChange }: { user: User; onUserChange: (user: User) => void }) {
-  const { data, error } = useApi<{ positions: Position[] }>(
-    "/api/account/positions",
-    "Impossible de charger les postes. Rechargez la page.",
-  );
-  const [notice, setNotice] = useState<Notice>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const choice = new FormData(event.currentTarget).get("positionId");
-    setIsSubmitting(true);
-    setNotice(null);
-    const result = await callApi<{ user: User }>("/api/account/position", "PATCH", {
-      positionId: choice ? Number(choice) : null,
-    });
-    setIsSubmitting(false);
-
-    if (result.ok) {
-      onUserChange(result.data.user);
-      setNotice({ kind: "success", text: "Poste enregistré." });
-    } else {
-      setNotice({ kind: "error", text: result.error ?? "Impossible d'enregistrer le poste. Réessayez." });
-    }
-  }
-
+// Le club se choisit sur sa page ; l'équipe et le poste, c'est le coach qui les donne (#88).
+function ClubSection({ user }: { user: User }) {
   return (
-    <Section id="club" title="Club et poste" intro="Votre poste est affiché à côté de votre pseudo sur la page de votre club.">
+    <Section id="club" title="Club et poste" intro="Votre coach choisit votre équipe et votre poste, affiché à côté de votre pseudo sur la page du club.">
       {user.clubId === null ? (
-        <p>Vous n'avez pas encore de club. <Link className="fw-bold text-decoration-underline" to="/clubs">Choisir un club</Link></p>
+        <p className="m-0">Vous n'avez pas encore de club. <Link className="fw-bold text-decoration-underline" to="/clubs">Choisir un club</Link></p>
       ) : (
-        <CurrentClub clubId={user.clubId} teamId={user.equipeId} />
-      )}
-      {error ? (
-        <p className="sb-account-result sb-account-result--error" role="alert">{error}</p>
-      ) : !data ? (
-        <p className="text-body-secondary m-0">Chargement des postes...</p>
-      ) : (
-        <form className="sb-auth-form d-grid gap-3" onSubmit={handleSubmit} onChange={() => setNotice(null)}>
-          <div className="sb-account-half sb-auth-field">
-            <label htmlFor="account-position">Poste</label>
-            <select
-              id="account-position"
-              name="positionId"
-              className="form-control form-select"
-              defaultValue={data.positions.find((position) => position.name === user.poste)?.id ?? ""}
-            >
-              <option value="">Ne pas indiquer de poste</option>
-              {data.positions.map((position) => (
-                <option key={position.id} value={position.id}>{position.name}</option>
-              ))}
-            </select>
-          </div>
-          <Actions notice={notice}>
-            <button className="btn btn-primary rounded-pill px-4 sb-raised sb-account-submit" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Enregistrement..." : "Enregistrer le poste"}
-            </button>
-          </Actions>
-        </form>
+        <>
+          <CurrentClub clubId={user.clubId} teamId={user.equipeId} />
+          <p className="m-0">
+            <span className="text-body-secondary">Poste : </span>
+            <span className="fw-bold">{user.poste ?? "pas encore attribué"}</span>
+          </p>
+        </>
       )}
     </Section>
   );
@@ -240,7 +194,7 @@ function CurrentClub({ clubId, teamId }: { clubId: number; teamId: number | null
     <p className="text-break">
       <span className="fw-bold">{data.club.name}</span>
       {team ? `, ${team.name}` : ", sans équipe"}.{" "}
-      <Link className="fw-bold text-decoration-underline" to={`/clubs/${clubId}`}>Changer sur la page du club</Link>
+      <Link className="fw-bold text-decoration-underline" to={`/clubs/${clubId}`}>Voir la page du club</Link>
     </p>
   );
 }

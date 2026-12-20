@@ -1,7 +1,9 @@
-// Création et modification d'un événement par un admin (US-17, #54).
+// Création et modification d'un événement par un admin (US-17, #54), ou par un coach pour ses
+// équipes (US-33, #88) : il choisit alors l'une d'elles, et l'adversaire pour un match.
 import { useState, type FormEvent } from "react";
 import { callApi } from "../shared/api";
 import { EVENT_TYPES, type Club, type ClubEvent, type EventType, type Team, type Venue } from "../shared/events";
+import { coaches, isAdmin, type User } from "../shared/types";
 import Field from "./FormField";
 import Modal from "./Modal";
 import "./AuthPage.css";
@@ -10,6 +12,7 @@ const NEW_VENUE = "new";
 
 export default function EventFormModal({
   event,
+  user,
   defaultDay,
   clubs,
   teams,
@@ -19,6 +22,7 @@ export default function EventFormModal({
 }: {
   /** L'événement à modifier, ou null pour en créer un. */
   event: ClubEvent | null;
+  user: User | null;
   /** Jour proposé pour un nouvel événement ("AAAA-MM-JJ"). */
   defaultDay: string;
   clubs: Club[];
@@ -27,8 +31,12 @@ export default function EventFormModal({
   onClose: () => void;
   onSaved: (id: number) => Promise<void>;
 }) {
+  const admin = isAdmin(user);
+  // Un coach place une de ses équipes à domicile ; en modification, l'équipe déjà choisie reste proposée.
+  const homeTeams = admin ? teams : teams.filter((team) => coaches(user, team.id) || team.id === event?.teams[0]?.id);
   const [type, setType] = useState<EventType>(event?.type ?? "training");
-  const [home, setHome] = useState(() => initialSide(event, 0));
+  const [home, setHome] = useState(() =>
+    !event && !admin && homeTeams.length === 1 ? `team:${homeTeams[0].id}` : initialSide(event, 0));
   const [away, setAway] = useState(() => initialSide(event, 1));
   const [venue, setVenue] = useState(String(event?.venue.id ?? (venues.length === 0 ? NEW_VENUE : "")));
   const [error, setError] = useState("");
@@ -54,7 +62,7 @@ export default function EventFormModal({
 
     setIsSubmitting(true);
     setError("");
-    const result = await callApi<{ id: number }>("/api/admin/events", event ? "PATCH" : "POST", {
+    const result = await callApi<{ id: number }>("/api/events", event ? "PATCH" : "POST", {
       id: event?.id,
       type,
       title: form.get("title"),
@@ -107,11 +115,11 @@ export default function EventFormModal({
 
         <div className="d-grid gap-3">
           <SideSelect
-            label={isMatch ? "Équipe à domicile" : "Club ou équipe"}
+            label={isMatch ? "Équipe à domicile" : admin ? "Club ou équipe" : "Équipe"}
             id="event-home"
-            clubs={clubs}
-            teams={teams}
-            wholeClub={!isMatch}
+            clubs={admin ? clubs : clubs.filter((club) => homeTeams.some((team) => team.clubId === club.id))}
+            teams={homeTeams}
+            wholeClub={!isMatch && admin}
             value={homeSide ? home : ""}
             onChange={setHome}
           />

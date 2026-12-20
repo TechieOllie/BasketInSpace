@@ -80,7 +80,7 @@ async function readClub(id: number): Promise<ClubDetail | null> {
     ...toSummary(club),
     members: club.membres.map((member) => ({
       ...toMember(member),
-      id: member.id,
+      teamId: member.equipeId,
       team: club.equipes.find((team) => team.id === member.equipeId)?.nom ?? null,
       owner: member.proprietaire,
       coaching: club.equipes
@@ -109,8 +109,8 @@ function toSummary(row: ClubRow): ClubSummary {
   };
 }
 
-function toMember(row: { pseudo: string; poste: string | null }): TeamPlayer {
-  return { pseudo: row.pseudo, position: row.poste };
+function toMember(row: { id: number; pseudo: string; poste: string | null }): TeamPlayer {
+  return { id: row.id, pseudo: row.pseudo, position: row.poste };
 }
 
 export function toMatch(row: MatchRow): ClubMatch {

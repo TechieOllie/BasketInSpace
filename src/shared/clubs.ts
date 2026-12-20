@@ -12,14 +12,15 @@ export interface ClubSummary {
 
 /** Un joueur vu par le public : jamais le nom, l'e-mail ni le téléphone (US-23, US-25). */
 export interface TeamPlayer {
+  /** Sert au coach à composer son équipe (#88) ; jamais affiché. */
+  id: number;
   pseudo: string;
   position: string | null;
 }
 
 export interface ClubMember extends TeamPlayer {
-  /** Sert à nommer un propriétaire ou un coach ; jamais affiché. */
-  id: number;
-  /** Nom de son équipe, null s'il n'en a pas. */
+  /** Son équipe (id et nom), null s'il n'en a pas. */
+  teamId: number | null;
   team: string | null;
   /** Propriétaire du club (#87). */
   owner: boolean;

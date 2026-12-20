@@ -118,7 +118,7 @@ export default function CalendarPage({
             Entraînements et matchs à venir dans tout le système. Cliquez sur un événement pour voir
             ses détails et réserver votre place.
           </p>
-          {data && isAdmin(user) ? (
+          {data && (isAdmin(user) || (user?.entraine.length ?? 0) > 0) ? (
             <button type="button" className="btn btn-primary rounded-pill px-4 mt-4 sb-raised" onClick={() => setEditing("new")}>
               Ajouter un événement
             </button>
@@ -258,6 +258,7 @@ export default function CalendarPage({
       {editing && data ? (
         <EventFormModal
           event={editing === "new" ? null : editing}
+          user={user}
           defaultDay={anchor}
           clubs={data.clubs}
           teams={data.teams}

@@ -1,5 +1,5 @@
-// Club, équipe et poste de l'utilisateur connecté (US-26, US-28, #33).
-// null dans la requête : quitter le club ou l'équipe, ou ne plus indiquer de poste.
+// Club et équipe de l'utilisateur connecté (US-26, #33). null dans la requête : quitter le club ou l'équipe.
+// L'équipe et le poste d'un joueur sont choisis par son coach (server/coach.ts, #88).
 import { type AuthResult, isRecord, publicUserSelect } from "./auth.js";
 import { readId } from "./events.js";
 import { prisma } from "./prisma.js";
@@ -31,43 +31,13 @@ export async function setClub(userId: number, body: unknown): Promise<AuthResult
   }
 }
 
+// Le coach place ses joueurs (server/coach.ts, #88) : le membre peut seulement quitter son équipe.
 export async function setTeam(userId: number, body: unknown): Promise<AuthResult> {
-  const teamId = readTarget(body, "teamId");
-  if (teamId === undefined) return { status: 400, body: { error: "Équipe invalide." } };
-
-  try {
-    if (teamId === null) {
-      await prisma.user.updateMany({ where: { id: userId }, data: { equipeId: null } });
-      return await currentUser(userId);
-    }
-
-    const team = await prisma.equipe.findUnique({ where: { id: teamId }, select: { clubId: true } });
-    if (!team) return { status: 404, body: { error: "Cette équipe n'existe plus." } };
-
-    // Le club est vérifié par la mise à jour elle-même : il ne peut pas changer entre les deux.
-    const { count } = await prisma.user.updateMany({
-      where: { id: userId, clubId: team.clubId },
-      data: { equipeId: teamId },
-    });
-    if (count === 0) {
-      return { status: 409, body: { error: "Rejoignez d'abord le club de cette équipe." } };
-    }
-    return await currentUser(userId);
-  } catch (error: unknown) {
-    return saveError(error);
+  if (readTarget(body, "teamId") !== null) {
+    return { status: 403, body: { error: "C'est le coach qui ajoute les joueurs à son équipe." } };
   }
-}
-
-export async function setPosition(userId: number, body: unknown): Promise<AuthResult> {
-  const positionId = readTarget(body, "positionId");
-  if (positionId === undefined) return { status: 400, body: { error: "Poste invalide." } };
-
   try {
-    const position = positionId === null ? null : await prisma.poste.findUnique({ where: { id: positionId } });
-    if (positionId !== null && !position) {
-      return { status: 404, body: { error: "Ce poste n'existe plus. Rechargez la page." } };
-    }
-    await prisma.user.updateMany({ where: { id: userId }, data: { poste: position?.nom ?? null } });
+    await prisma.user.updateMany({ where: { id: userId }, data: { equipeId: null } });
     return await currentUser(userId);
   } catch (error: unknown) {
     return saveError(error);
@@ -88,6 +58,6 @@ async function currentUser(userId: number): Promise<AuthResult> {
 }
 
 function saveError(error: unknown): AuthResult {
-  console.error("Erreur lors de la mise à jour du club, de l'équipe ou du poste :", error);
+  console.error("Erreur lors de la mise à jour du club ou de l'équipe :", error);
   return { status: 500, body: { error: "Impossible d'enregistrer ce changement." } };
 }
