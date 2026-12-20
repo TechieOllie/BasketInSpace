@@ -12,6 +12,7 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes et coachs (gérés par les propriétaires du club et les admins), joueurs et postes (choisis par le coach), membres et rôles, prochains matchs, résultats |
 | Scores                  | `/scores`                    | Résultats des matchs et leur arbitre ; l'arbitre du match ou un admin y saisit le score |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
+| Mentions légales        | `/mentions-legales`          | Éditeur, contact, hébergeurs, données personnelles et cookie de session |
 | Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
 
 Les documents de chaque sprint (Product Backlog, Sprint Backlog, cahier de tests, compte rendu de rétrospective) sont dans [`docs/`](docs/).
@@ -249,6 +250,7 @@ src/
     ReservationPage.tsx Réservations (/reservation) : matchs de mon équipe, inscriptions, événements ouverts
     Modal.tsx           Cadre commun des modales
     ShopPage.tsx        Boutique (la liste SHOP_ITEMS est vide pour l'instant)
+    LegalPage.tsx       Mentions légales (/mentions-legales)
     AuthPage.tsx        Connexion et inscription, appelle /api/auth/...
     AccountPage.tsx     Mon compte (/compte) : profil, mot de passe, suppression
     AdminPage.tsx       Administration (/admin) : rôles des comptes, réservée aux admins
