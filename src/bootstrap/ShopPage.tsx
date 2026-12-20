@@ -56,7 +56,7 @@ export default function ShopPage({
         : "Aucun article n’est actuellement référencé dans cette catégorie.";
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
 
@@ -76,7 +76,7 @@ export default function ShopPage({
         </header>
 
         <section aria-label="Catalogue de la boutique">
-          <div className="sb-shop-toolbar">
+          <div className="sb-shop-toolbar d-flex justify-content-between">
             <div className="sb-shop-categories" role="group" aria-label="Catégories d’articles">
               {CATEGORIES.map((item) => (
                 <button
@@ -90,7 +90,7 @@ export default function ShopPage({
                 </button>
               ))}
             </div>
-            <label className="sb-shop-search">
+            <label className="sb-shop-search d-flex align-items-center gap-2">
               <span className="sb-shop-search__icon" aria-hidden="true">⌕</span>
               <span className="visually-hidden">Rechercher un article</span>
               <input
@@ -108,7 +108,7 @@ export default function ShopPage({
                 <article className="col" key={item.id}>
                   <div className="sb-shop-item h-100">
                     <div className="sb-shop-item__image-wrap">
-                      <img className="sb-shop-item__image" src={item.photoUrl} alt={item.name} />
+                      <img className="sb-shop-item__image w-100 h-100 object-fit-cover" src={item.photoUrl} alt={item.name} />
                     </div>
                     <div className="sb-shop-item__body">
                       <div className="d-flex justify-content-between align-items-start gap-3">
@@ -130,7 +130,7 @@ export default function ShopPage({
               ))}
             </div>
           ) : (
-            <div className="sb-shop-empty" role="status">
+            <div className="sb-shop-empty d-flex flex-column align-items-center justify-content-center text-center" role="status">
               <div className="sb-shop-empty__mark" aria-hidden="true">
                 <span />
               </div>

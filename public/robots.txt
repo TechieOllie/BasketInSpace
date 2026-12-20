@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /compte
+Disallow: /admin
+Disallow: /reservation

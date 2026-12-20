@@ -22,12 +22,8 @@
 
 /* ---------- Carte du joueur ---------- */
 .sb-player-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   padding: 32px 24px 24px;
   border-radius: 32px;
-  text-align: center;
 }
 @media (min-width: 992px) {
   .sb-player-card { position: sticky; top: 104px; }
@@ -55,8 +51,9 @@
 .sb-player-orbit__moon {
   position: absolute;
   inset: 0;
-  animation: sb-orbit 28s linear infinite;
+  animation: sb-orbit 28s linear 1;   /* TP5 Green IT : un tour, puis seulement au survol */
 }
+.sb-player-orbit:hover .sb-player-orbit__moon { animation-iteration-count: infinite; }
 .sb-player-orbit__moon::after {
   content: "";
   position: absolute;
@@ -148,11 +145,7 @@
 
 /* Bouton(s) puis message de résultat sur la même ligne */
 .sb-account-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 12px 16px;
-  margin-top: 8px;
 }
 .sb-account-submit { min-height: 46px; }
 
@@ -211,11 +204,6 @@
 
 /* ---------- Administration ---------- */
 .sb-admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--sb-line);
 }
@@ -229,9 +217,6 @@
 
 /* Recherche : même pastille que celle de la boutique */
 .sb-admin-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   flex: 0 1 260px;
   min-height: 42px;
   padding: 0 14px;
@@ -256,11 +241,6 @@
 
 .sb-admin-notice { padding-top: 16px; }
 
-.sb-admin-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .sb-admin-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;

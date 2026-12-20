@@ -13,7 +13,7 @@ export default function ClubsPage({ user = null, onLogout }: { user?: User | nul
   const { data, error } = useApi<{ clubs: ClubSummary[] }>("/api/clubs", "Impossible de charger les clubs. Rechargez la page.");
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
       <main className="container py-5 sb-clubs-main">
@@ -34,9 +34,9 @@ export default function ClubsPage({ user = null, onLogout }: { user?: User | nul
           <ul className="row row-cols-1 row-cols-md-2 g-4 list-unstyled mb-0">
             {data.clubs.map((club) => (
               <li className="col" key={club.id}>
-                <Link to={`/clubs/${club.id}`} className="sb-tile sb-lift sb-club-card p-4">
+                <Link to={`/clubs/${club.id}`} className="sb-tile sb-lift sb-club-card d-flex align-items-center h-100 p-4">
                   <ClubLogo name={club.name} logoUrl={club.logoUrl} size={72} />
-                  <span className="sb-club-card__text">
+                  <span className="sb-club-card__text d-flex flex-column">
                     <span className="sb-display fw-bold text-body">{club.name}</span>
                     <span className="text-body-secondary">{club.planet}, district {club.district}</span>
                     <span className="fw-bold sb-accent-text mt-2">Voir le club</span>

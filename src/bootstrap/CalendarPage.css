@@ -36,9 +36,6 @@
 
 /* Filtres par type */
 .sb-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid var(--sb-line);
@@ -104,13 +101,10 @@
 
 .sb-cal-grid--week .sb-cal-day { min-height: 340px; gap: 8px; }
 .sb-cal-week-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--sb-line);
 }
-.sb-cal-empty { margin-top: 8px; font-size: 13px; color: var(--sb-muted); text-align: center; }
+.sb-cal-empty { font-size: 13px; color: var(--sb-muted); }
 
 /* ---------- Pastilles d'événement ---------- */
 .sb-chip {
@@ -160,7 +154,7 @@
   color: var(--sb-text);
 }
 .sb-cal-item:hover { border-color: var(--sb-cool); border-left-color: var(--sb-ev); }
-.sb-cal-item-time { display: flex; flex-direction: column; min-width: 52px; font-weight: 700; color: var(--sb-ev-text); }
+.sb-cal-item-time { min-width: 52px; color: var(--sb-ev-text); }
 .sb-cal-item-time small { font-weight: 400; color: var(--sb-muted); }
 
 /* ---------- Modale ---------- */

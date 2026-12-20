@@ -44,7 +44,7 @@ export default function AuthPage({
           pseudo: formData.get("pseudo"),
           email: formData.get("email"),
           telephone: formData.get("telephone"),
-          anneeNaissance: Number(formData.get("anneeNaissance")),
+          anneeNaissance: formData.get("anneeNaissance") ? Number(formData.get("anneeNaissance")) : null,
           planete: formData.get("planete"),
           district: formData.get("district"),
           motDePasse: formData.get("password"),
@@ -85,7 +85,7 @@ export default function AuthPage({
   }
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar />
       <main className="container sb-auth-main py-5">
@@ -110,7 +110,7 @@ export default function AuthPage({
             </NavLink>
           </div>
 
-          <form className="sb-auth-form" onSubmit={handleSubmit}>
+          <form className="sb-auth-form d-grid gap-3" onSubmit={handleSubmit}>
             {initialMode === "register" ? (
               <>
                 <div className="sb-auth-row">
@@ -130,15 +130,14 @@ export default function AuthPage({
             {initialMode === "register" ? (
               <>
                 <div className="sb-auth-row">
-                  <Field label="Téléphone" name="telephone" type="tel" autoComplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} required />
+                  <Field label="Téléphone (facultatif)" name="telephone" type="tel" autoComplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} />
                   <Field
-                    label="Année de naissance"
+                    label="Année de naissance (facultatif)"
                     name="anneeNaissance"
                     type="number"
                     min={1900}
                     max={new Date().getFullYear()}
                     autoComplete="bday-year"
-                    required
                   />
                 </div>
                 <div className="sb-auth-row">

@@ -79,8 +79,8 @@ export default function EventFormModal({
         </h2>
       }
     >
-      <form className="modal-body sb-auth-form" onSubmit={handleSubmit}>
-        <div className="sb-segmented border" role="group" aria-label="Type d'événement">
+      <form className="modal-body sb-auth-form d-grid gap-3" onSubmit={handleSubmit}>
+        <div className="sb-segmented d-inline-flex border" role="group" aria-label="Type d'événement">
           {(Object.keys(EVENT_TYPES) as EventType[]).map((t) => (
             <button key={t} type="button" className={`sb-pill ${type === t ? "active" : ""}`} aria-pressed={type === t} onClick={() => setType(t)}>
               {EVENT_TYPES[t]}

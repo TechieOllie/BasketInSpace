@@ -31,7 +31,7 @@ export default function AccountPage({
   onLogout?: () => void;
 }) {
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
       <main className="container py-5">
@@ -61,7 +61,7 @@ export default function AccountPage({
 function PlayerCard({ user }: { user: User }) {
   const admin = isAdmin(user);
   return (
-    <aside className="sb-glass border sb-player-card" aria-label="Votre profil de joueur">
+    <aside className="sb-glass border sb-player-card d-flex flex-column align-items-center text-center" aria-label="Votre profil de joueur">
       <div className="sb-player-orbit">
         <MemberOrb user={user} size={104} />
         <span className="sb-player-orbit__moon" aria-hidden="true" />
@@ -104,7 +104,7 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
       pseudo: formData.get("pseudo"),
       email: formData.get("email"),
       telephone: formData.get("telephone"),
-      anneeNaissance: Number(formData.get("anneeNaissance")),
+      anneeNaissance: formData.get("anneeNaissance") ? Number(formData.get("anneeNaissance")) : null,
       planete: formData.get("planete"),
       district: formData.get("district"),
     };
@@ -124,7 +124,7 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
 
   return (
     <Section id="informations" title="Mes informations" intro="Votre pseudo apparaît à côté de vos réservations et dans votre club.">
-      <form className="sb-auth-form" onSubmit={handleSubmit} onInput={() => setNotice(null)}>
+      <form className="sb-auth-form d-grid gap-3" onSubmit={handleSubmit} onInput={() => setNotice(null)}>
         <div className="sb-auth-row">
           <Field idPrefix="account" label="Prénom" name="prenom" autoComplete="given-name" defaultValue={user.prenom} required />
           <Field idPrefix="account" label="Nom" name="nom" autoComplete="family-name" defaultValue={user.nom} required />
@@ -134,17 +134,16 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
           <Field idPrefix="account" label="Adresse e-mail" name="email" type="email" autoComplete="email" defaultValue={user.email} required />
         </div>
         <div className="sb-auth-row">
-          <Field idPrefix="account" label="Téléphone" name="telephone" type="tel" autoComplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} defaultValue={user.telephone} required />
+          <Field idPrefix="account" label="Téléphone (facultatif)" name="telephone" type="tel" autoComplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} defaultValue={user.telephone ?? ""} />
           <Field
             idPrefix="account"
-            label="Année de naissance"
+            label="Année de naissance (facultatif)"
             name="anneeNaissance"
             type="number"
             min={1900}
             max={new Date().getFullYear()}
             autoComplete="bday-year"
-            defaultValue={user.anneeNaissance}
-            required
+            defaultValue={user.anneeNaissance ?? ""}
           />
         </div>
         <div className="sb-auth-row">
@@ -193,7 +192,7 @@ function PasswordSection() {
 
   return (
     <Section id="mot-de-passe" title="Mot de passe" intro="Au moins 8 caractères. Vous restez connecté après le changement.">
-      <form className="sb-auth-form" onSubmit={handleSubmit}>
+      <form className="sb-auth-form d-grid gap-3" onSubmit={handleSubmit}>
         <div className="sb-account-half">
           <Field idPrefix="account" label="Mot de passe actuel" name="motDePasseActuel" type="password" autoComplete="current-password" required />
         </div>
@@ -242,7 +241,7 @@ function DeleteSection({ onDeleted }: { onDeleted: () => void }) {
       danger
     >
       {confirming ? (
-        <form className="sb-auth-form sb-account-confirm" onSubmit={handleSubmit}>
+        <form className="sb-auth-form sb-account-confirm d-grid gap-3" onSubmit={handleSubmit}>
           <div className="sb-account-half">
             <Field
               idPrefix="account-delete"
@@ -310,7 +309,7 @@ function Section({
 // Bouton(s) d'action et message de résultat, sur la même ligne.
 function Actions({ notice, children }: { notice: Notice; children: ReactNode }) {
   return (
-    <div className="sb-account-actions">
+    <div className="sb-account-actions d-flex flex-wrap align-items-center mt-2">
       {children}
       <p
         className={`sb-account-result ${notice ? `sb-account-result--${notice.kind}` : ""}`}

@@ -66,7 +66,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
   }
 
   return (
-    <div className="sb-page">
+    <div className="sb-page d-flex flex-column min-vh-100">
       <StarSky />
       <Navbar user={user} onLogout={onLogout} />
       <main className="container py-5">
@@ -80,7 +80,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
         </header>
 
         <section className="sb-glass border sb-account-panel sb-admin-panel" aria-labelledby="admin-members">
-          <div className="sb-admin-toolbar">
+          <div className="sb-admin-toolbar d-flex flex-wrap align-items-center justify-content-between row-gap-3 column-gap-4">
             <div className="d-flex align-items-baseline gap-3 flex-wrap">
               <h2 id="admin-members" className="sb-display sb-account-section__title m-0">Membres</h2>
               {users ? (
@@ -90,7 +90,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
                 </p>
               ) : null}
             </div>
-            <label className="sb-admin-search">
+            <label className="sb-admin-search d-flex align-items-center gap-2">
               <span aria-hidden="true">⌕</span>
               <span className="visually-hidden">Rechercher un membre</span>
               <input
@@ -117,7 +117,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
           ) : visibleUsers.length === 0 ? (
             <p className="text-body-secondary mb-0">Aucun membre ne correspond à « {query.trim()} ».</p>
           ) : (
-            <ul className="sb-admin-list">
+            <ul className="sb-admin-list list-unstyled m-0">
               {visibleUsers.map((member) => {
                 const self = member.id === user.id;
                 const pending = pendingId === member.id;
@@ -133,7 +133,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
                     </div>
                     <p className="sb-admin-row__email m-0 text-body-secondary small">{member.email}</p>
                     <div
-                      className="sb-segmented border sb-admin-role"
+                      className="sb-segmented d-inline-flex border sb-admin-role"
                       role="group"
                       aria-label={`Rôle de ${member.pseudo}`}
                       title={self ? "Vous ne pouvez pas retirer vos propres droits d'admin." : undefined}

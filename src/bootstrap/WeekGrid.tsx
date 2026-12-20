@@ -22,11 +22,11 @@ export default function WeekGrid({
 
         return (
           <div key={day} role="gridcell" className={`sb-cal-day ${day === today ? "is-today" : ""}`}>
-            <div className="sb-cal-week-head">
+            <div className="sb-cal-week-head d-flex align-items-center justify-content-between">
               <span className="sb-cal-weekday p-0">{weekday}</span>
               <span className="sb-cal-num">{dayNumber}</span>
             </div>
-            {events.length === 0 && <span className="sb-cal-empty">Rien de prévu</span>}
+            {events.length === 0 && <span className="sb-cal-empty mt-2 text-center">Rien de prévu</span>}
             {events.map((event) => (
               <EventChip key={event.id} event={event} onSelect={onSelect} detailed />
             ))}
