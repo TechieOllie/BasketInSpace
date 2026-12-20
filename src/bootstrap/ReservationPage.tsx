@@ -5,7 +5,7 @@ import { groupByDay, hasStarted } from "../shared/calendarUtils";
 import StarSky from "../shared/StarSky";
 import type { ClubEvent } from "../shared/events";
 import { participation } from "../shared/participation";
-import type { User } from "../shared/types";
+import { isReferee, type User } from "../shared/types";
 import { useEvents } from "../shared/useEvents";
 import EventList from "./EventList";
 import EventModal from "./EventModal";
@@ -27,6 +27,7 @@ export default function ReservationPage({ user, onLogout }: { user: User; onLogo
     const access = (event: ClubEvent) => participation(user, event).kind;
     return {
       playing: groupByDay(upcoming.filter((event) => access(event) === "playing")),
+      refereeing: groupByDay(upcoming.filter((event) => access(event) === "refereeing")),
       mine: groupByDay(upcoming.filter((event) => event.reserved)),
       // Les entraînements des autres équipes et des autres clubs ne sont pas proposés.
       open: groupByDay(upcoming.filter((event) => !event.reserved && access(event) === "open")),
@@ -50,6 +51,11 @@ export default function ReservationPage({ user, onLogout }: { user: User; onLogo
         {error ? <p className="sb-event-notice sb-event-notice--error" role="alert">{error}</p> : null}
         {data ? (
           <div className="d-grid gap-4">
+            {isReferee(user) ? (
+              <Panel id="mes-arbitrages" title="Matchs que j'arbitre">
+                <EventList eventsByDay={groups.refereeing} onSelect={select} user={user} emptyText="Aucun match à arbitrer pour le moment." />
+              </Panel>
+            ) : null}
             {user.equipeId !== null ? (
               <Panel id="mes-matchs" title="Mes prochains matchs">
                 <EventList eventsByDay={groups.playing} onSelect={select} user={user} emptyText="Votre équipe n'a pas de match à venir." />

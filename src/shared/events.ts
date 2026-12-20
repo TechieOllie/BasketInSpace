@@ -42,6 +42,8 @@ export interface ClubEvent {
   spotsLeft: number;
   /** Vrai si l'utilisateur connecté a réservé (un match) ou s'est inscrit (un entraînement). */
   reserved: boolean;
+  /** Arbitre d'un match (#91), null s'il n'en a pas : toujours null pour un entraînement. */
+  referee: { id: number; pseudo: string } | null;
   /** Pseudos des joueurs inscrits à un entraînement : seulement pour son coach et les admins (#89). */
   signups?: string[];
 }

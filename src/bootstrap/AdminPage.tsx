@@ -12,6 +12,7 @@ import "./AccountPage.css";
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: "USER", label: "Membre" },
+  { value: "ARBITRE", label: "Arbitre" },
   { value: "ADMIN", label: "Admin" },
 ];
 
@@ -45,6 +46,7 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
   }, [users, query]);
 
   const adminCount = users?.filter((u) => u.role === "ADMIN").length ?? 0;
+  const refereeCount = users?.filter((u) => u.role === "ARBITRE").length ?? 0;
 
   async function changeRole(target: User, role: Role) {
     if (target.role === role) return;
@@ -59,7 +61,9 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
         kind: "success",
         text: role === "ADMIN"
           ? `${target.pseudo} est maintenant admin.`
-          : `${target.pseudo} n'est plus admin.`,
+          : role === "ARBITRE"
+            ? `${target.pseudo} est maintenant arbitre, sans club, et peut être tiré au sort pour les prochains matchs.`
+            : `${target.pseudo} est maintenant membre${target.role === "ARBITRE" ? " ; ses matchs à venir n'ont plus d'arbitre" : ""}.`,
       });
     } else {
       setNotice({ kind: "error", text: result.error ?? "Impossible de changer le rôle. Réessayez." });
@@ -74,7 +78,8 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
         <header className="mb-4 mb-lg-5">
           <h1 className="sb-display sb-title sb-title-3d sb-title--long mb-3">Administration</h1>
           <p className="fs-5 text-body-secondary m-0 sb-account-lead">
-            Choisissez qui peut gérer le site et quels postes sont proposés. Les admins gèrent aussi les événements
+            Choisissez qui peut gérer le site, qui arbitre les matchs et quels postes sont proposés. Un arbitre
+            n'appartient à aucun club : il est tiré au sort à la création de chaque match et en saisit le score. Les admins gèrent aussi les événements
             depuis le calendrier, les équipes depuis la page de chaque club et les scores depuis la
             page Scores, et pourront gérer la boutique quand cet outil sera prêt.
           </p>
@@ -87,7 +92,8 @@ export default function AdminPage({ user, onLogout }: { user: User; onLogout?: (
               {users ? (
                 <p className="sb-count m-0">
                   <span className="sb-count__number">{users.length}</span> inscrits, dont{" "}
-                  <span className="sb-count__number">{adminCount}</span> {adminCount > 1 ? "admins" : "admin"}
+                  <span className="sb-count__number">{adminCount}</span> {adminCount > 1 ? "admins" : "admin"} et{" "}
+                  <span className="sb-count__number">{refereeCount}</span> {refereeCount > 1 ? "arbitres" : "arbitre"}
                 </p>
               ) : null}
             </div>

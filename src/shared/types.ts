@@ -1,4 +1,4 @@
-export type Role = "USER" | "ADMIN";
+export type Role = "USER" | "ARBITRE" | "ADMIN";
 
 // Profil renvoyé par /api/auth/me (jamais le mot de passe).
 export interface User {
@@ -24,6 +24,11 @@ export interface User {
 
 export function isAdmin(user: User | null | undefined): boolean {
   return user?.role === "ADMIN";
+}
+
+/** Arbitre de la fédération (#91) : neutre, sans club ; il saisit le score de ses matchs. */
+export function isReferee(user: User | null | undefined): boolean {
+  return user?.role === "ARBITRE";
 }
 
 /** Le compte coache-t-il cette équipe (#88) ? Les droits réels sont vérifiés par l'API. */

@@ -10,7 +10,7 @@ Projet React + TypeScript + Vite, avec Bootstrap 5.3 et React Router. Une petite
 | Calendrier              | `/calendrier`                | Reliée à la base ; les admins et les coachs y gèrent les événements |
 | Réservations            | `/reservation`               | Matchs de mon équipe, mes inscriptions et réservations, entraînements et matchs ouverts |
 | Clubs                   | `/clubs`, `/clubs/:id`       | Liste, équipes et coachs (gérés par les propriétaires du club et les admins), joueurs et postes (choisis par le coach), membres et rôles, prochains matchs, résultats |
-| Scores                  | `/scores`                    | Résultats des matchs ; les admins y saisissent les scores      |
+| Scores                  | `/scores`                    | Résultats des matchs et leur arbitre ; l'arbitre du match ou un admin y saisit le score |
 | Boutique                | `/boutique`                  | Catégories et recherche en place, aucun article pour l'instant |
 | Connexion / inscription | `/connexion`, `/inscription` | Reliées à la base via l'API                                    |
 
@@ -134,7 +134,7 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `PATCH /api/account/team` | Connecté : quitte son équipe (`{ "teamId": null }`) ; c'est le coach qui ajoute les joueurs         |
 | `GET /api/account/positions` | Connecté : liste des postes                                                                             |
 | `GET /api/admin/users`    | Admin : liste les comptes                                                                               |
-| `PATCH /api/admin/users`  | Admin : change le rôle d'un compte (`{ "id": 2, "role": "ADMIN" }`)                                     |
+| `PATCH /api/admin/users`  | Admin : change le rôle d'un compte : `USER`, `ARBITRE` ou `ADMIN` (`{ "id": 2, "role": "ARBITRE" }`). Un arbitre quitte son club ; un compte qui n'est plus arbitre n'arbitre plus ses matchs à venir |
 | `GET /api/events`         | Public : événements (places restantes, `reserved` si connecté), clubs et lieux ; `?id=` pour un seul    |
 | `GET /api/clubs`          | Public : liste des clubs, ou un club avec ses équipes, ses membres et ses matchs (`?id=1`)                           |
 | `GET /api/scores`         | Public : matchs terminés dont le score est saisi, du plus récent au plus ancien                         |
@@ -146,14 +146,14 @@ L'API est un serveur [Express 5](https://expressjs.com) dans `server/index.ts`. 
 | `PATCH /api/clubs/players` | Coach de l'équipe ou admin : met un membre du club dans l'équipe (`{ "userId": 2, "teamId": 3 }`) ou l'en retire (`null`), ou lui donne un poste (`{ "userId": 2, "positionId": 1 }`) |
 | `POST /api/reservations`  | Connecté : s'inscrit à un entraînement de son équipe ou de tout son club, ou réserve une place de spectateur pour un match qu'il ne joue pas (`{ "id": 3 }`) ; refusé si c'est complet |
 | `DELETE /api/reservations` | Connecté : annule son inscription ou sa réservation (`{ "id": 3 }`)                                    |
-| `POST /api/events`        | Admin, ou coach d'une des équipes : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`). `teamIds` suit l'ordre de `clubIds` : obligatoire pour un match, facultatif pour un entraînement créé par un admin (tout le club) |
+| `POST /api/events`        | Admin, ou coach d'une des équipes : crée un événement, dans un lieu existant (`venueId`) ou nouveau (`newVenue`). `teamIds` suit l'ordre de `clubIds` : obligatoire pour un match, facultatif pour un entraînement créé par un admin (tout le club). Un match reçoit un arbitre tiré au sort parmi les arbitres libres à ce moment |
 | `PATCH /api/events`       | Admin, ou coach d'une des équipes avant et après : modifie un événement (mêmes champs, plus `id`)       |
 | `DELETE /api/events`      | Admin, ou coach d'une des équipes : supprime un événement et ses réservations (`{ "id": 3 }`)          |
 | `POST /api/admin/positions` | Admin : ajoute un poste (`{ "name": "Meneur" }`)                                                         |
 | `PATCH /api/admin/positions` | Admin : renomme un poste, aussi pour les membres qui l'ont (`{ "id": 3, "name": "Meneur" }`)             |
 | `DELETE /api/admin/positions` | Admin : supprime un poste, les membres qui l'ont n'en ont plus (`{ "id": 3 }`)                          |
-| `GET /api/admin/scores`   | Admin : matchs terminés qui attendent leur score                                                        |
-| `PATCH /api/admin/scores` | Admin : enregistre le score d'un match terminé (`{ "id": 3, "score": [64, 66] }`), ou le retire (`null`) |
+| `GET /api/scores/pending` | Arbitre ou admin : matchs terminés qui attendent leur score (ceux qu'il arbitre, ou tous pour un admin) |
+| `PATCH /api/scores`       | Arbitre du match ou admin : enregistre le score d'un match terminé (`{ "id": 3, "score": [64, 66] }`), ou le retire (`null`) |
 
 La session est un jeton signé de sept jours dans un cookie `HttpOnly`, `SameSite=Lax` et, en production, `Secure`. JavaScript ne peut pas lire le jeton et il n'est pas stocké dans `localStorage` ni dans la base. La base conserve normalement le compte et son hash de mot de passe ; elle ne sert pas d'écran d'administration.
 
@@ -193,7 +193,7 @@ L'API d'authentification est aussi publiée comme fonctions Vercel dans `api/`. 
 Pour activer l'inscription sur le site déployé :
 
 1. Créez une base Turso (`turso db create basketinspace`), récupérez son URL (`turso db show basketinspace --url`) et créez un token (`turso db tokens create basketinspace`).
-2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, `20261220175029_equipes_evenements`, `20261220204855_proprietaires_et_coachs`, puis `20261220230000_inscriptions_entrainements`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
+2. Créez les tables dans cette nouvelle base en appliquant une seule fois chaque migration, dans l'ordre des dossiers de `prisma/migrations/`. Sous PowerShell, utilisez `Get-Content .\prisma\migrations\20261009114955_init\migration.sql -Raw | turso db shell basketinspace`, puis la même commande avec, dans l'ordre, `20261201210521_commande_anonymisee`, `20261203220000_lieux_et_details_evenement`, `20261209155717_donnees_perso_facultatives`, `20261220172148_equipes`, `20261220173506_postes`, `20261220175029_equipes_evenements`, `20261220204855_proprietaires_et_coachs`, `20261220230000_inscriptions_entrainements`, puis `20261220233000_arbitres`. Ces migrations créent les mêmes tables et relations que le schéma local ; elles ne copient pas les comptes de `dev.db`. Quand une nouvelle migration arrive, appliquez-la de la même façon à la base Turso existante.
 3. Dans les paramètres Vercel du projet, ajoutez `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` et `AUTH_TOKEN_SECRET` aux environnements **Production**, **Preview** et **Development**. Ne mettez jamais ces valeurs dans Git.
 4. Poussez les changements sur une branche et fusionnez la Pull Request. Vercel redéploiera le site avec les fonctions API.
 5. Vérifiez `https://<votre-domaine>/api/health` : la réponse doit contenir `"database":"connected"`. Les utilisateurs créés ensuite seront visibles dans la base Turso, table `User`.
@@ -212,13 +212,13 @@ server/                 L'API (Node, jamais envoyée au navigateur)
   index.ts              Serveur Express local
   auth.ts               Logique partagée d'inscription et de connexion
   account.ts            Modification, mot de passe et suppression du compte (US-29)
-  admin.ts              Actions d'administration (US-10)
+  admin.ts              Actions d'administration : rôles membre, arbitre et admin (US-10, #91)
   events.ts             Lecture et gestion des événements (US-15, US-17, US-33)
   coach.ts              Composition d'une équipe par son coach (US-32)
   clubs.ts              Clubs, équipes, membres publics et matchs (US-22 à US-25)
   clubAdmin.ts          Équipes, coachs et propriétaires d'un club (US-27, US-30, US-31)
   membership.ts         Rejoindre ou quitter un club, quitter son équipe (US-26)
-  scores.ts             Résultats publics et saisie des scores (US-20, US-21)
+  scores.ts             Résultats publics et saisie des scores par l'arbitre ou un admin (US-20, US-21, US-37)
   positions.ts          Liste des postes et sa gestion par un admin (US-28)
   reservations.ts       Réserver une place de match, s'inscrire à un entraînement, annuler (US-18, US-19, US-34)
   dispatch.ts           Choisit l'action d'une fonction Vercel qui gère plusieurs adresses

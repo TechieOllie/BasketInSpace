@@ -22,7 +22,7 @@ export default function ScoreFormModal({
   async function save(score: [number, number] | null) {
     setPending(true);
     setError("");
-    const result = await callApi("/api/admin/scores", "PATCH", { id: match.id, score });
+    const result = await callApi("/api/scores", "PATCH", { id: match.id, score });
     if (result.ok) {
       await onSaved();
       onClose();

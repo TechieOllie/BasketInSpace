@@ -1,9 +1,10 @@
-// Scores (#15) : résultats des matchs passés (US-20), et leur saisie par les admins (US-21).
+// Scores (#15) : résultats des matchs passés (US-20), et leur saisie par l'arbitre du match (US-37, #91)
+// ou par les admins (US-21).
 import { useCallback, useState } from "react";
 import StarSky from "../shared/StarSky";
 import { formatLongDate, toLocalDateTime } from "../shared/calendarUtils";
 import type { ClubMatch } from "../shared/clubs";
-import { isAdmin, type User } from "../shared/types";
+import { isAdmin, isReferee, type User } from "../shared/types";
 import { useApi } from "../shared/useApi";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
@@ -14,9 +15,12 @@ type Matches = { matches: ClubMatch[] };
 
 export default function ScoresPage({ user = null, onLogout }: { user?: User | null; onLogout?: () => void }) {
   const admin = isAdmin(user);
+  const referee = isReferee(user);
+  // Le même contrôle que l'API : un admin corrige tous les scores, un arbitre ceux de ses matchs.
+  const canEdit = (match: ClubMatch) => admin || (referee && match.referee?.id === user?.id);
   const results = useApi<Matches>("/api/scores", "Impossible de charger les scores. Rechargez la page.");
   const pending = useApi<Matches>(
-    admin ? "/api/admin/scores" : null,
+    admin || referee ? "/api/scores/pending" : null,
     "Impossible de charger les matchs sans score. Rechargez la page.",
   );
   const [editing, setEditing] = useState<ClubMatch | null>(null);
@@ -37,13 +41,13 @@ export default function ScoresPage({ user = null, onLogout }: { user?: User | nu
           <p className="fs-5 text-body-secondary m-0">Les résultats des matchs, du plus récent au plus ancien.</p>
         </header>
 
-        {admin && (pending.error || pending.data?.matches.length) ? (
+        {(admin || referee) && (pending.error || pending.data?.matches.length) ? (
           <section className="sb-glass border sb-scores-panel mb-4" aria-labelledby="scores-a-saisir">
             <h2 id="scores-a-saisir" className="sb-display fs-5 mb-3">
-              Scores à saisir{pending.data ? ` (${pending.data.matches.length})` : ""}
+              {admin ? "Scores à saisir" : "Scores de mes matchs à saisir"}{pending.data ? ` (${pending.data.matches.length})` : ""}
             </h2>
             {pending.data ? (
-              <ScoreList matches={pending.data.matches} onEdit={setEditing} />
+              <ScoreList matches={pending.data.matches} canEdit={() => true} onEdit={setEditing} />
             ) : (
               <p className="sb-scores-error m-0" role="alert">{pending.error}</p>
             )}
@@ -59,7 +63,7 @@ export default function ScoresPage({ user = null, onLogout }: { user?: User | nu
           ) : results.data.matches.length === 0 ? (
             <p className="text-body-secondary m-0">Aucun résultat pour le moment.</p>
           ) : (
-            <ScoreList matches={results.data.matches} onEdit={admin ? setEditing : undefined} />
+            <ScoreList matches={results.data.matches} canEdit={canEdit} onEdit={setEditing} />
           )}
         </section>
       </main>
@@ -70,7 +74,15 @@ export default function ScoresPage({ user = null, onLogout }: { user?: User | nu
   );
 }
 
-function ScoreList({ matches, onEdit }: { matches: ClubMatch[]; onEdit?: (match: ClubMatch) => void }) {
+function ScoreList({
+  matches,
+  canEdit,
+  onEdit,
+}: {
+  matches: ClubMatch[];
+  canEdit: (match: ClubMatch) => boolean;
+  onEdit: (match: ClubMatch) => void;
+}) {
   return (
     <ul className="sb-scores list-unstyled m-0">
       {matches.map((match) => {
@@ -80,6 +92,7 @@ function ScoreList({ matches, onEdit }: { matches: ClubMatch[]; onEdit?: (match:
           <li key={match.id}>
             <p className="sb-score__info small text-body-secondary m-0">
               {formatLongDate(day)} {day.slice(0, 4)} · {match.venue} ({match.planet})
+              {match.referee ? ` · Arbitre : ${match.referee.pseudo}` : null}
             </p>
             <div className="sb-score">
               <Side club={match.home} team={match.homeTeam} won={match.score !== null && match.score[0] > match.score[1]} />
@@ -90,7 +103,7 @@ function ScoreList({ matches, onEdit }: { matches: ClubMatch[]; onEdit?: (match:
               )}
               <Side club={away} team={match.awayTeam} won={match.score !== null && match.score[1] > match.score[0]} />
             </div>
-            {onEdit ? (
+            {canEdit(match) ? (
               <button
                 type="button"
                 className={`btn btn-sm rounded-pill px-3 sb-score__edit ${match.score ? "btn-outline-secondary" : "btn-primary"}`}

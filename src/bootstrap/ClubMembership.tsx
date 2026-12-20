@@ -26,6 +26,11 @@ export default function ClubMembership({
     return <Link to="/connexion" className="btn btn-primary rounded-pill px-4 sb-raised">Se connecter pour rejoindre ce club</Link>;
   }
 
+  // Un arbitre est neutre (#91) : l'API refuse aussi qu'il rejoigne un club.
+  if (user.role === "ARBITRE") {
+    return <span className="text-body-secondary">En tant qu'arbitre, vous n'appartenez à aucun club.</span>;
+  }
+
   const member = user.clubId === club.id;
   const setClub = (clubId: number | null) => callApi<{ user: User }>("/api/account/club", "PATCH", { clubId });
 

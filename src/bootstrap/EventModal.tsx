@@ -131,6 +131,12 @@ export default function EventModal({
             )}
             <span className="fw-normal text-body-secondary"> sur {event.capacity}</span>
           </dd>
+          {event.type === "match" ? (
+            <>
+              <dt>Arbitre</dt>
+              <dd>{event.referee?.pseudo ?? <span className="fw-normal text-body-secondary">Aucun arbitre désigné</span>}</dd>
+            </>
+          ) : null}
           {event.signups ? (
             <>
               <dt>Inscrits</dt>
@@ -190,14 +196,17 @@ export default function EventModal({
               <span className="text-body-secondary">
                 {event.reserved
                   ? training ? "Vous étiez inscrit" : "Vous aviez une place de spectateur"
-                  : access.kind === "playing" ? "Votre équipe a joué ce match" : training ? "Inscriptions closes" : "Réservations closes"}
+                  : access.kind === "playing" ? "Votre équipe a joué ce match"
+                    : access.kind === "refereeing" ? "Vous avez arbitré ce match" : training ? "Inscriptions closes" : "Réservations closes"}
               </span>
             ) : event.reserved ? (
               <button key="cancel" type="button" className="btn sb-btn-danger-outline rounded-pill px-3" disabled={pending} onClick={() => askConfirmation("cancel")}>
                 {training ? "Me désinscrire" : "Annuler ma place"}
               </button>
-            ) : access.kind === "playing" ? (
-              <span className="fw-bold sb-accent-text">Vous jouez ce match</span>
+            ) : access.kind === "playing" || access.kind === "refereeing" ? (
+              <span className="fw-bold sb-accent-text">
+                {access.kind === "playing" ? "Vous jouez ce match" : "Vous arbitrez ce match"}
+              </span>
             ) : access.kind === "closed" ? (
               <span className="text-body-secondary">{access.reason}</span>
             ) : full ? (

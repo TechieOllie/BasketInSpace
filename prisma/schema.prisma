@@ -10,8 +10,10 @@ datasource db {
   provider = "sqlite"
 }
 
+// ARBITRE (#91) : neutre, il n'appartient à aucun club et saisit le score des matchs qu'il arbitre.
 enum Role {
   USER
+  ARBITRE
   ADMIN
 }
 
@@ -95,6 +97,7 @@ model User {
   club         Club?         @relation(fields: [clubId], references: [id], onDelete: SetNull)
   equipe       Equipe?       @relation(fields: [equipeId], references: [id], onDelete: SetNull)
   entraine     Coach[]
+  arbitrages   Evenement[]   @relation("Arbitre")
   reservations Reservation[]
   commandes    Commande[]
 }
@@ -129,12 +132,15 @@ model Evenement {
   equipeInviteId Int?
   scoreHote      Int?
   scoreInvite    Int?
+  // Tiré au sort parmi les arbitres libres à la création d'un match (#91) ; null s'il n'y en avait aucun.
+  arbitreId      Int?
 
   lieu         Lieu          @relation(fields: [lieuId], references: [id])
   clubHote     Club          @relation("ClubHote", fields: [clubHoteId], references: [id])
   clubInvite   Club?         @relation("ClubInvite", fields: [clubInviteId], references: [id], onDelete: SetNull)
   equipeHote   Equipe?       @relation("EquipeHote", fields: [equipeHoteId], references: [id], onDelete: SetNull)
   equipeInvite Equipe?       @relation("EquipeInvite", fields: [equipeInviteId], references: [id], onDelete: SetNull)
+  arbitre      User?         @relation("Arbitre", fields: [arbitreId], references: [id], onDelete: SetNull)
   reservations Reservation[]
 }
 

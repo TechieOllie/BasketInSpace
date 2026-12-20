@@ -169,7 +169,13 @@ function ProfileSection({ user, onUserChange }: { user: User; onUserChange: (use
 function ClubSection({ user }: { user: User }) {
   return (
     <Section id="club" title="Club et poste" intro="Votre coach choisit votre équipe et votre poste, affiché à côté de votre pseudo sur la page du club.">
-      {user.clubId === null ? (
+      {user.role === "ARBITRE" ? (
+        <p className="m-0">
+          Vous êtes arbitre de la fédération : vous n'appartenez à aucun club. Vos matchs à arbitrer sont dans{" "}
+          <Link className="fw-bold text-decoration-underline" to="/reservation">Mes réservations</Link>, et leurs scores
+          à saisir sur la page <Link className="fw-bold text-decoration-underline" to="/scores">Scores</Link>.
+        </p>
+      ) : user.clubId === null ? (
         <p className="m-0">Vous n'avez pas encore de club. <Link className="fw-bold text-decoration-underline" to="/clubs">Choisir un club</Link></p>
       ) : (
         <>
